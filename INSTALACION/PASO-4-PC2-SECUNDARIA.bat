@@ -43,7 +43,7 @@ echo.
 echo -----------------------------------------------------------
 echo  [1/4] Direccion fija en el cable
 echo -----------------------------------------------------------
-powershell -NoProfile -ExecutionPolicy Bypass -File "%ORIGEN%_red_cable.ps1" -Ip %IP_PC2%
+powershell -NoProfile -ExecutionPolicy Bypass -File "%ORIGEN%_red_cable.ps1" -Ip %IP_PC2% -Proteger
 if errorlevel 1 (
     echo.
     echo   No se pudo configurar el cable.

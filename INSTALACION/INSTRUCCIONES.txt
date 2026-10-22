@@ -158,6 +158,16 @@
     Pide el nombre del administrador y ensena un PIN nuevo, UNA
     vez: anotalo. No toca productos ni ventas. En el PC 2 no sirve.
 
+  LA CAJA 2 DICE QUE NO HAY CONEXION
+    1. En el PC 1, el programa abierto UNA vez. Si avisa "No se pudo
+       abrir el puerto 8477", hay dos abiertos: reiniciar el PC 1.
+    2. En los dos PC: ipconfig. En "Adaptador de Ethernet":
+       - 192.168.50.1 en el PC 1 y 192.168.50.2 en el PC 2: bien.
+       - 169.254.x.x: ese PC perdio su direccion. Doble clic en
+         PROTEGER-RED.bat en ese PC. (Desde la fase 28 se repone
+         sola en 10 minutos; si no, es que no esta instalado.)
+       - "medios desconectados": el cable.
+
   EL PROGRAMA NUEVO NO ARRANCA
     NO vuelvas tu solo al programa viejo de TiendaPOS-ANTERIOR:
     la base ya esta al dia y el viejo no la entiende. Llamame.

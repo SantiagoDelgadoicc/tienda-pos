@@ -1,60 +1,72 @@
 ===============================================================================
-  PUNTO Y FAMA - ACTUALIZAR LAS DOS CAJAS
+  PUNTO Y FAMA - VISITA: FASES 27 Y 28
 ===============================================================================
 
-  Los productos que ya estan cargados en el PC 1 NO se tocan.
-  Antes de nada se copian a este pendrive y se comprueba la copia.
+  Lo que se lleva:
+    - Pedir pan (o lo que se vende por peso) DANDO EL MONTO:
+      "deme $2.000 de marraqueta". Se cobra el monto justo.
+    - La ventana del vuelto, redisenada.
+    - Que la caja 2 no vuelva a quedarse sin conexion como el 21 de
+      octubre: el PC 2 habia perdido su direccion del cable.
+
+  OJO: cambia el protocolo entre cajas (version 11). LOS DOS PC SE
+  ACTUALIZAN EN ESTA MISMA VISITA, o la caja 2 no conecta.
+
+  Los productos y las ventas del PC 1 NO se tocan. Antes de nada se
+  copian a este pendrive y se comprueba la copia.
 
 
   1. PC 1  (el que tiene los productos)
      Cierra el programa.
      Doble clic en  ACTUALIZAR-ESTE-PC.bat
-     Pregunta el nombre de la caja: Enter  (= Caja 1)
+     Cuando termine: doble clic en  PROTEGER-RED.bat
+       -> pide permiso de administrador: Si.
+       -> debe decir "PC 1 (principal)" y "192.168.50.1".
+     Abre el programa. UNA SOLA VEZ, y espera a que aparezca.
 
   2. PC 2
      Cierra el programa.
      Doble clic en  ACTUALIZAR-ESTE-PC.bat
-     Pregunta el nombre de la caja: Enter  (= Caja 2)
+     Cuando termine: doble clic en  PROTEGER-RED.bat
+       -> debe decir "PC 2 (secundaria)" y "192.168.50.2",
+          y al final "SI - TODO CORRECTO".
+     Abre el programa.
 
-  3. PC 1: abre "Punto y Fama" del escritorio.
-     Entra como Administrador, con el PIN de siempre.
-     Mira que esten todos los productos.
+  3. PRUEBA DE QUE SE ARREGLA SOLA (5 a 10 minutos, en el PC 2):
+     Clic derecho en Inicio -> "Terminal (administrador)", y pega:
+       netsh interface ipv4 set address name="Ethernet" dhcp
+     (Si la tarjeta no se llama "Ethernet", mira el nombre con ipconfig.)
+     Espera 10 minutos, o reinicia el PC 2. Luego:  ipconfig
+       -> tiene que volver a decir 192.168.50.2
+     Y en C:\ProgramData\PuntoYFama\red\vigilar.log tiene que haber
+     una linea "Direccion repuesta".
 
-  4. Con el dueno, en el PC 1:
-     USUARIOS  -> "Nuevo usuario" por cada empleado.
-                  El PIN sale UNA vez: que lo anoten ya.
-               -> "Administrador" -> "PIN nuevo". Que lo guarde bien.
-               -> "Cajero" -> "Dar de baja".
-     EFECTIVO  -> "Cierres anteriores" -> "Cambiar": con cuanto
-                  parte cada caja.  Luego abre la Caja 1.
-
-  5. PC 2: abre el programa, entra un empleado, abre la Caja 2.
-     Cobra una venta chica y mirala en el PC 1, en "Ventas por caja".
+  4. PRUEBA FINAL: reinicia LOS DOS PC, primero el 2.
+     Los dos programas se abren solos. La caja 2 conecta.
+     Cobra en la caja 2 "$2.000 de pan" en efectivo y mira en el PC 1,
+     en "Ventas por caja", que salga por $2.000.
 
   LISTO.
 
 
 -------------------------------------------------------------------------------
-  LO QUE HAY QUE EXPLICARLE AL DUENO  (7 ideas)
+  LO QUE HAY QUE EXPLICARLE AL DUENO
 -------------------------------------------------------------------------------
 
-  1. Cada empleado entra con SU clave. Asi se sabe quien vendio que.
-  2. Al empezar el dia se ABRE la caja contando la plata del cajon.
-     Sin abrirla no se puede cobrar.
-  3. Al cobrar se marca si fue efectivo, debito o credito.
-  4. Si saca plata (retiro) o paga a un proveedor, se anota en
-     EFECTIVO. El retiro pide SU clave de dueno.
-  5. Al terminar el dia se CIERRA la caja contando el cajon.
-     Quien cierra no ve cuanto deberia haber: solo el dueno lo ve.
-     En "Ventas por caja" ve lo vendido en efectivo, debito y
-     credito, por separado, con cada venta y sus productos.
-  6. Pan, pollo, jamon: en PRODUCTOS se marca "Se vende por peso"
-     y se pone el precio del KILO. Al venderlo se escanea (o el
-     pan se busca con F3) y se escriben los gramos.
-     Conviene cargar el pan con el dueno ese mismo dia.
-  7. Aunque el sistema diga que no queda, SE VENDE IGUAL. El stock
-     queda en negativo (por ejemplo -3) y eso avisa que falta cargar
-     mercaderia. Se corrige en PRODUCTOS, con el boton "Stock".
+  1. PAN POR MONTO. Si piden "dos mil de pan": se agrega el pan,
+     y en la ventana del peso se pulsa Tab para pasar a "En pesos"
+     y se escribe 2000. El programa dice cuantos gramos son: se pesa
+     hasta ahi y Enter. Se cobran los $2.000 justos.
+     Si se escriben los gramos, funciona como siempre.
+  2. EL VUELTO. Al pagar en efectivo se escribe con cuanto paga y se
+     ve el vuelto en la franja verde. Si paga justo, Enter sin
+     escribir nada.
+  3. SI LA CAJA 2 DICE QUE NO HAY CONEXION:
+     - Que el PC 1 este encendido y con el programa abierto.
+     - En el PC 1, el programa se abre UNA vez. Si avisa "No se pudo
+       abrir el puerto 8477", hay dos abiertos: reiniciar el PC 1.
+     - Si el aviso de la caja 2 dice que "perdio su direccion del
+       cable", se arregla solo en unos minutos. Si no, avisar.
 
 
 -------------------------------------------------------------------------------
@@ -64,8 +76,13 @@
   - Si una ventana dice "SE PARO": lee lo de arriba. La base de
     datos no se toco. Casi siempre es el programa abierto.
   - DIAGNOSTICO.bat dice que tiene cada PC. Sacale una foto.
+  - La caja 2 no conecta: en el navegador de los dos PC,
+      http://192.168.50.1:8477/api/estado
+    y en los dos, ipconfig. Foto de todo.
   - Nadie recuerda el PIN del administrador: en el PC 1, con el
     programa cerrado, RECUPERAR-ADMINISTRADOR.bat. Da un PIN nuevo.
+  - Para quitar la vigilancia de la red, si diera problemas:
+      schtasks /delete /tn "Punto y Fama - Vigilar red" /f
   - El detalle de todo esta en INSTRUCCIONES.txt.
   - NO copies ningun archivo tienda.db a mano.
 

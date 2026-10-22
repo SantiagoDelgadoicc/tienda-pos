@@ -23,7 +23,7 @@ from . import config
 from .db.inicio import abrir_base_datos
 from .db.respaldo import cerrar_limpiamente, crear_respaldo
 from .domain.errors import ErrorDominio
-from .red import config_red
+from .red import config_red, diagnostico
 from .red.cliente import ServidorNoDisponible, SesionRemota, VersionIncompatible
 from .red.config_red import Modo
 from .red.sesion import Sesion, SesionLocal
@@ -426,13 +426,25 @@ def _conectar_reintentando(sesion: SesionRemota, red: config_red.ConfiguracionRe
             return False
         except ServidorNoDisponible as error:
             _logger.warning("Sin conexión con el servidor: %s", error)
+            # Fase 28: si la culpa es de este equipo (perdió su dirección del cable), se dice,
+            # para no mandar a revisar la principal cuando está bien.
+            propio = diagnostico.motivo_local(red.servidor_host)
+            if propio:
+                consejo = (
+                    f"{propio}\n\nSi no se arregla solo en unos minutos, el encargado lo "
+                    "arregla con PROTEGER-RED.bat del pendrive. Después pulse Reintentar."
+                )
+            else:
+                consejo = (
+                    "Compruebe que el programa esté abierto en la caja principal y que este "
+                    "equipo tenga red. Después pulse Reintentar."
+                )
             respuesta = QMessageBox.warning(
                 None,
                 "La caja principal no responde",
                 f"{error}\n\n"
                 f"Se busca en: {red.servidor_host}:{red.puerto}\n\n"
-                "Compruebe que el programa esté abierto en la caja principal y que este "
-                "equipo tenga red. Después pulse Reintentar.",
+                f"{consejo}",
                 QMessageBox.StandardButton.Retry | QMessageBox.StandardButton.Cancel,
                 QMessageBox.StandardButton.Retry,
             )

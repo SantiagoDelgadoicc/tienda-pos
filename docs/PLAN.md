@@ -409,11 +409,15 @@ Boleta electrónica, impresoras y cajón de dinero **quedan fuera**: es otro pro
 | 23 | La caja principal se congelaba en la tienda | ✅ 2026-09-26 |
 | 24 | Los cajeros pueden crear productos (D-038) | **siguiente** |
 
-### Cómo retomar (estado al 2026-10-12)
+### Cómo retomar (estado al 2026-10-22)
 
-**Dónde está todo:** rama `diseño`, todo subido a GitHub. `main` tiene hasta la fase 26 (PR #13,
-fusionado); **la fase 27 va en un PR aparte**, abierto el 2026-10-13. **798 pruebas en verde.** Esquema de la base en la **versión 8**, protocolo entre cajas en
-la **11**.
+**Dónde está todo:** rama `diseño`. `main` tiene hasta la fase 27 (PR #14, fusionado el
+2026-10-13); **la fase 28 está en `diseño`**. **811 pruebas en verde.** Esquema de la base en la
+**versión 8**, protocolo entre cajas en la **11**.
+
+**Próxima visita: llevar las fases 27 y 28** (protocolo 11: los dos PC el mismo día). La lista
+de pasos está en `INSTALACION/LEEME-PRIMERO.txt`. Antes, copiar al pendrive `INSTALACION\` y
+`dist\PuntoYFamaCaja\` y comparar archivo por archivo.
 
 **La tienda funciona con la versión de la fase 26** desde el **2026-10-10**: los dos PC
 actualizados con `ACTUALIZAR-ESTE-PC.bat`, y Santiago informó que todo salió bien. Fue la primera
@@ -447,16 +451,20 @@ Soprole 200ml" (tenía su código de barras como precio; sección 11 de `DESPLIE
 - ¿Se marcan bien débito y crédito tras dos semanas de uso? Si no, se funden en "tarjeta".
 - La boleta electrónica, que es otro proyecto (`docs/BOLETA-ELECTRONICA-SII.md`).
 
-**Fase 27 (2026-10-12), hecha en código y sin instalar:** pedir un producto por peso dando el
-monto, que se cobra justo, y la ventana del vuelto rediseñada. **Protocolo a la 11**: los dos PC
-se actualizan juntos. Falta regenerar capturas y PDF, el pendrive y llevarla a la tienda.
+**Fase 27 (2026-10-12), hecha y sin instalar:** pedir un producto por peso dando el monto, que
+se cobra justo, y la ventana del vuelto rediseñada. **Protocolo a la 11.**
 
-**Pendiente de Santiago:** fusionar el PR de la fase 27; cotizar las fases 25 a
+**Fase 28 (2026-10-22), hecha y sin instalar:** el 2026-10-21 la caja 2 se quedó sin conexión
+porque el PC 2 perdió su dirección fija del cable (D-041). Se arregló a distancia; para que no
+vuelva a pasar, `PROTEGER-RED.bat` en los dos PC.
+
+**Pendiente de Santiago:** fusionar el PR de la fase 28; cotizar las fases 25 a
 27; cerrar la fase 20 (falta `GUION-DEMO.md`; el `README.md` se puso al día el 2026-10-12).
 
 **Mejoras anotadas, sin pedir:** un **tope al precio** en el formulario de producto (fase 26: un
 código de barras escaneado en el precio quedó guardado como $7,8 billones); que el programa se
-niegue a abrirse dos veces en el mismo PC (hoy solo avisa de que el puerto está ocupado); soltar también las ventanas de Productos, Descuento,
+niegue a abrirse dos veces en el mismo PC (hoy solo avisa de que el puerto está ocupado; **volvió
+a pasar el 2026-10-21**, y esa mañana el PC 1 no atendía a la caja 2 hasta reiniciarlo); soltar también las ventanas de Productos, Descuento,
 Efectivo, Usuarios y Configuración, que siguen sin destruirse al cerrar (fase 25: son de uso
 ocasional, y leen sus campos después de cerrarse, así que cada una pide su cambio y su prueba); la
 trazabilidad del stock (fase 9, D-018), que hace más falta ahora que cualquier cajero cambia
@@ -911,14 +919,55 @@ sin perder lo de siempre (gramos → precio). Ver D-037, punto 10.
       letra gigante, "Paga con" con una pista debajo, y el vuelto en una franja verde con su
       rótulo al lado
 - [x] Manual, sección 6: "Deme dos mil pesos de pan"
-- [ ] Capturas y PDF del manual regenerados
-- [ ] Pendrive e instalación en los dos PC
+- [x] Capturas y PDF del manual regenerados (2026-10-22, con la fase 28)
+- [ ] Pendrive e instalación en los dos PC: van con la fase 28
 
 **Sin cambio de base** (`venta_linea.subtotal_clp` ya guardaba el importe de la línea), pero
 **protocolo a la 11**: los dos PC se actualizan juntos.
 
 **Criterio de aceptación:** "$2.000 de marraqueta" a $1.300 el kilo dice 1.538 g y cobra
 $2.000 justos, en la pantalla y en la venta guardada; escribir los gramos funciona como antes.
+
+---
+
+## Fase 28 — La caja 2 sin conexión: la dirección del cable se vigila sola (D-041) ✅ en código
+
+*2026-10-21/22.* **Lo que pasó.** La caja 2 decía "No hay conexión con la caja principal". Se
+diagnosticó a distancia, con fotos:
+
+1. En el PC 1, el programa abierto no había podido abrir el puerto 8477 (WinError 10048): había
+   otra copia abierta. Se arregló reiniciando el PC 1 y dejando que el programa se abriera solo.
+2. Aun así, la caja 2 seguía sin conexión: el navegador del PC 2 no llegaba a
+   `192.168.50.1:8477` ("tardó demasiado en responder"), y el del PC 1 sí. `ipconfig`: el PC 1
+   tenía `192.168.50.1` en el cable; **el PC 2 tenía `169.254.187.210`, "de configuración
+   automática"**, en vez de `192.168.50.2`. El cable estaba bien: con el cable cortado no hay
+   dirección ninguna.
+3. Se arregló con `netsh interface ipv4 set address name="Ethernet" static 192.168.50.2
+   255.255.255.0` en el PC 2, como administrador.
+
+**Causa.** Algo le borró al PC 2 la dirección fija; casi seguro una actualización de Windows o
+del controlador. El kit la ponía sin apagar la automática (DHCP) de forma explícita.
+
+- [x] `_red_cable.ps1` apaga la automática antes de poner la fija
+- [x] `-Proteger`: tarea "Punto y Fama - Vigilar red" (SYSTEM, al encender y cada 10 minutos)
+      que repone la dirección si falta, reconociendo la tarjeta por su MAC, y lo anota en
+      `C:\ProgramData\PuntoYFama\red\vigilar.log`. Si está bien, no toca nada
+- [x] El script de la tarea, en una carpeta que solo SYSTEM y Administradores escriben
+- [x] `-Simular`, para ver lo que haría sin tocar nada
+- [x] `PROTEGER-RED.bat`: elige la dirección según `red.json`; no toca base ni programa.
+      `PASO-3` y `PASO-4` también instalan la vigilancia
+- [x] La caja 2 dice cuándo la culpa es suya (`red/diagnostico.py`): sin dirección en la red de
+      la principal, el aviso lo dice y nombra `PROTEGER-RED.bat`
+- [x] Pruebas: `test_diagnostico_red.py` (13); `PROTEGER-RED.bat` probado con los cuatro casos de
+      `red.json`, con dobles en vez de los scripts reales
+- [ ] **Sin probar en un equipo con cable:** registrar la tarea y cambiar la dirección. El de
+      desarrollo no tiene tarjeta de cable; se probó en simulado. Se prueba en la tienda
+- [ ] Instalar en los dos PC y hacer la prueba de abajo
+
+**Criterio de aceptación, en la tienda:** tras `PROTEGER-RED.bat` en los dos PC, en el PC 2
+(como administrador) se pone a propósito la automática —`netsh interface ipv4 set address
+name="Ethernet" dhcp`—; en 10 minutos como mucho, o al reiniciar, vuelve sola a `192.168.50.2`,
+la caja 2 conecta y `vigilar.log` lo cuenta.
 
 ---
 

@@ -25,7 +25,10 @@ El 2026-10-05 se construyó la **fase 24**: cualquier empleado administra los pr
 nombre al lado del código y el vuelto en efectivo: **fase 25** (D-039), y un recargo de $500 por
 cajetilla de cigarros pagada con tarjeta: **fase 26** (D-040), que migra la base (esquema 8) y
 sube el protocolo a la **versión 10**. Las dos se construyeron ese día y **están instaladas en los
-dos PC desde el 2026-10-10**, junto con la 24. Para retomar, leer primero "Cómo retomar" en
+dos PC desde el 2026-10-10**, junto con la 24. El 2026-10-12 se construyó la **fase 27** (pedir
+por monto lo que se vende por peso; protocolo **11**) y, tras quedarse la caja 2 sin conexión el
+2026-10-21, la **fase 28** (D-041: la dirección del cable se vigila sola). **Las dos están sin
+instalar**: van juntas en la próxima visita (`INSTALACION/LEEME-PRIMERO.txt`). Para retomar, leer primero "Cómo retomar" en
 `docs/PLAN.md`.
 
 ## 2. Contexto del cliente
@@ -318,7 +321,7 @@ src/tienda_pos/
     movimiento.py         duraciones, curvas y animaciones compartidas
   utils/                  dinero, códigos de barras, lector, sonido, registro
 tools/                    construir, icono, capturas, acceso directo
-tests/                    798 pruebas
+tests/                    811 pruebas
 ```
 
 **Regla dura: `services/` y `domain/` no importan nada de Qt.** Así la lógica de negocio se
@@ -355,7 +358,7 @@ python main.py                        # ejecutar
 python main.py --verificar            # arrancar sin interfaz y comprobar que todo va bien
 python main.py --demo                 # con el catálogo y los usuarios de ejemplo, en una base vacía
 python main.py --reiniciar-admin      # recuperar un administrador; solo en el PC de la base
-pytest                                # pruebas (798, cuatro minutos)
+pytest                                # pruebas (811, cuatro minutos)
 pytest --cov=tienda_pos               # con cobertura
 
 python tools/construir.py             # empaquetar PuntoYFamaCaja.exe

@@ -1481,3 +1481,46 @@ legal cobrarlo. Pidió que el monto se pueda cambiar.
 **Consecuencias.** Migración de esquema 8 (dos columnas con valor por defecto: nada de lo
 guardado cambia) y protocolo 10: las dos cajas se actualizan en la misma visita, y el script
 respalda la base antes. Los cigarros que ya están cargados hay que marcarlos a mano en Productos.
+
+---
+
+## D-041 — La dirección del cable se vigila y se repone sola
+
+*2026-10-22.* **Estado:** construida (fase 28 de `PLAN.md`), sin instalar. **Decide:** Santiago
+pidió que el problema "no vuelva a ocurrir"; el mecanismo lo propuso Claude.
+
+**Contexto.** El 2026-10-21 la caja 2 no pudo vender. Su tarjeta de cable tenía
+`169.254.187.210`, la dirección que Windows se pone sola cuando la tarjeta pide una automática y
+nadie se la da, en vez de la fija `192.168.50.2`. El PC 1 estaba bien. Se arregló a distancia con
+`netsh ... static`. Algo, casi seguro una actualización de Windows o del controlador de la tarjeta,
+le borró la fija; y el kit, al ponerla, **no apagaba la automática (DHCP) de forma explícita**.
+Ese mismo día, aparte, el PC 1 había quedado con dos programas abiertos y el segundo no pudo
+abrir el puerto (WinError 10048); se arregló reiniciando.
+
+**Decisión.**
+
+1. **`_red_cable.ps1` apaga la automática** (`Set-NetIPInterface -Dhcp Disabled`) antes de poner
+   la fija.
+2. **Una tarea de Windows la vigila**: "Punto y Fama - Vigilar red", como SYSTEM, al encender (a
+   los 30 s) y cada 10 minutos. Comprueba la dirección guardada y, solo si falta, la repone y lo
+   anota en `C:\ProgramData\PuntoYFama\red\vigilar.log`. Si está bien no hace nada: reponerla
+   sin necesidad cortaría la red un instante en plena venta.
+3. **La tarjeta se reconoce por su MAC**, que no cambia aunque Windows la reinstale con otro
+   nombre. Si no la encuentra y hay más de una tarjeta de cable, no toca nada.
+4. **El script que corre como SYSTEM vive en una carpeta que solo SYSTEM y Administradores pueden
+   escribir**: si un usuario normal pudiera cambiarlo, tendría una puerta a administrador.
+5. **La caja 2 dice cuándo la culpa es suya** (`red/diagnostico.py`): si no tiene ninguna
+   dirección en la red de la principal, el aviso de arranque lo dice, en vez de mandar a revisar
+   la principal, que es lo que se hizo el 2026-10-21.
+6. Se instala con `PROTEGER-RED.bat`, que mira `red.json` para saber qué dirección poner, o con
+   `PASO-3`/`PASO-4`, que ahora también la dejan. No toca la base ni el programa.
+
+**Alternativas descartadas.** Pasar al wifi del router (D-020/sección 4 del despliegue: la
+dirección la cambiaría el router, que es peor). Que el programa repusiera la dirección: no tiene
+permisos de administrador, y no debe tenerlos.
+
+**Riesgo y cómo se deshace.** Es una pieza más que corre en los dos PC con permisos altos.
+Se quita con `schtasks /delete /tn "Punto y Fama - Vigilar red" /f` y borrando
+`C:\ProgramData\PuntoYFama`. Registrar la tarea y cambiar la dirección **no se pudo probar en el
+equipo de desarrollo**, que no tiene tarjeta de cable: se probó en simulado, y se prueba en la
+tienda reiniciando los dos PC.

@@ -8,6 +8,8 @@
     - La ventana del vuelto, redisenada.
     - Que la caja 2 no vuelva a quedarse sin conexion como el 21 de
       octubre: el PC 2 habia perdido su direccion del cable.
+    - Que el programa no se abra dos veces en el mismo PC. Si ya
+      esta abierto, avisa "ya esta abierto" y no abre otro.
 
   OJO: cambia el protocolo entre cajas (version 11). LOS DOS PC SE
   ACTUALIZAN EN ESTA MISMA VISITA, o la caja 2 no conecta.
@@ -63,8 +65,8 @@
      escribir nada.
   3. SI LA CAJA 2 DICE QUE NO HAY CONEXION:
      - Que el PC 1 este encendido y con el programa abierto.
-     - En el PC 1, el programa se abre UNA vez. Si avisa "No se pudo
-       abrir el puerto 8477", hay dos abiertos: reiniciar el PC 1.
+     - Si al abrir el programa dice "ya esta abierto", buscarlo
+       en la barra de tareas. Si no esta o no responde, reiniciar.
      - Si el aviso de la caja 2 dice que "perdio su direccion del
        cable", se arregla solo en unos minutos. Si no, avisar.
 

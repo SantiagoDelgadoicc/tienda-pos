@@ -1512,7 +1512,9 @@ abrir el puerto (WinError 10048); se arregló reiniciando.
 5. **La caja 2 dice cuándo la culpa es suya** (`red/diagnostico.py`): si no tiene ninguna
    dirección en la red de la principal, el aviso de arranque lo dice, en vez de mandar a revisar
    la principal, que es lo que se hizo el 2026-10-21.
-6. Se instala con `PROTEGER-RED.bat`, que mira `red.json` para saber qué dirección poner, o con
+6. **El programa no se abre dos veces en el mismo equipo** (añadido el 2026-10-24): la otra
+   causa de ese día. La segunda copia avisa y se cierra, en vez de abrirse sin servidor.
+7. Se instala con `PROTEGER-RED.bat`, que mira `red.json` para saber qué dirección poner, o con
    `PASO-3`/`PASO-4`, que ahora también la dejan. No toca la base ni el programa.
 
 **Alternativas descartadas.** Pasar al wifi del router (D-020/sección 4 del despliegue: la

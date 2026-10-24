@@ -412,7 +412,7 @@ Boleta electrónica, impresoras y cajón de dinero **quedan fuera**: es otro pro
 ### Cómo retomar (estado al 2026-10-22)
 
 **Dónde está todo:** rama `diseño`. `main` tiene hasta la fase 27 (PR #14, fusionado el
-2026-10-13); **la fase 28 está en `diseño`**. **811 pruebas en verde.** Esquema de la base en la
+2026-10-13); **la fase 28 está en `diseño`**. **816 pruebas en verde.** Esquema de la base en la
 **versión 8**, protocolo entre cajas en la **11**.
 
 **Próxima visita: llevar las fases 27 y 28** (protocolo 11: los dos PC el mismo día). La lista
@@ -462,9 +462,8 @@ vuelva a pasar, `PROTEGER-RED.bat` en los dos PC.
 27; cerrar la fase 20 (falta `GUION-DEMO.md`; el `README.md` se puso al día el 2026-10-12).
 
 **Mejoras anotadas, sin pedir:** un **tope al precio** en el formulario de producto (fase 26: un
-código de barras escaneado en el precio quedó guardado como $7,8 billones); que el programa se
-niegue a abrirse dos veces en el mismo PC (hoy solo avisa de que el puerto está ocupado; **volvió
-a pasar el 2026-10-21**, y esa mañana el PC 1 no atendía a la caja 2 hasta reiniciarlo); soltar también las ventanas de Productos, Descuento,
+código de barras escaneado en el precio quedó guardado como $7,8 billones); ~~que el programa se
+niegue a abrirse dos veces en el mismo PC~~ (hecho en la fase 28, tras repetirse el 2026-10-21); soltar también las ventanas de Productos, Descuento,
 Efectivo, Usuarios y Configuración, que siguen sin destruirse al cerrar (fase 25: son de uso
 ocasional, y leen sus campos después de cerrarse, así que cada una pide su cambio y su prueba); la
 trazabilidad del stock (fase 9, D-018), que hace más falta ahora que cualquier cajero cambia
@@ -960,6 +959,12 @@ del controlador. El kit la ponía sin apagar la automática (DHCP) de forma expl
       la principal, el aviso lo dice y nombra `PROTEGER-RED.bat`
 - [x] Pruebas: `test_diagnostico_red.py` (13); `PROTEGER-RED.bat` probado con los cuatro casos de
       `red.json`, con dobles en vez de los scripts reales
+- [x] **El programa no se abre dos veces en el mismo equipo** (2026-10-24, pedido por Santiago;
+      estaba en "Mejoras anotadas"). La otra mitad del 2026-10-21: un candado (`QLockFile`,
+      `programa.lock` en la carpeta de datos); la segunda copia avisa "ya está abierto" y se
+      cierra. Un programa que muere de golpe no deja el candado puesto. El rescate de
+      administrador también se niega con el programa abierto. Pruebas en
+      `test_una_sola_copia.py` (5), con un segundo proceso de verdad
 - [ ] **Sin probar en un equipo con cable:** registrar la tarea y cambiar la dirección. El de
       desarrollo no tiene tarjeta de cable; se probó en simulado. Se prueba en la tienda
 - [ ] Instalar en los dos PC y hacer la prueba de abajo

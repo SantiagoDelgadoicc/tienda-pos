@@ -413,7 +413,8 @@ de turno a mitad de día, se cierra y se vuelve a abrir con lo que quede en el c
 |---|---|
 | El PC 2 no conecta | `PROBAR-CONEXION.bat` en el PC 2 |
 | Un PC tiene `169.254.x.x` en el cable (`ipconfig`) | `PROTEGER-RED.bat` en ese PC |
-| El PC 1 avisa "No se pudo abrir el puerto 8477" | Hay dos programas abiertos: reiniciar el PC 1 y no hacer doble clic mientras arranca |
+| El PC 1 avisa "No se pudo abrir el puerto 8477" | Otro programa usa el puerto (desde la fase 28 no puede ser una segunda copia de Punto y Fama): `netstat -ano \| findstr 8477` |
+| Sale "Punto y Fama ya está abierto" | Hay una copia abierta: buscarla en la barra de tareas. Si no aparece o no responde, reiniciar el equipo |
 | El PC 2 muestra productos inventados | `DIAGNOSTICO.bat` en el PC 2 |
 | El cable dejó de funcionar | `PLAN-B-WIFI.bat` en los dos |
 | Cualquier otra cosa | `DIAGNOSTICO.bat` en ambos, y revisar los registros |

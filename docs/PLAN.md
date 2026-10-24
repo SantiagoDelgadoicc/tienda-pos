@@ -967,6 +967,9 @@ del controlador. El kit la ponía sin apagar la automática (DHCP) de forma expl
       `test_una_sola_copia.py` (5), con un segundo proceso de verdad
 - [ ] **Sin probar en un equipo con cable:** registrar la tarea y cambiar la dirección. El de
       desarrollo no tiene tarjeta de cable; se probó en simulado. Se prueba en la tienda
+- [x] **Pendrive listo (2026-10-24)**, `E:\PUNTO-Y-FAMA`: programa (173 archivos), kit (16) y manual comparados
+      por SHA-256 con el original, sin diferencias; `--verificar` desde el pendrive, correcto.
+      816 pruebas en verde
 - [ ] Instalar en los dos PC y hacer la prueba de abajo
 
 **Criterio de aceptación, en la tienda:** tras `PROTEGER-RED.bat` en los dos PC, en el PC 2

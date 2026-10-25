@@ -27,8 +27,9 @@ cajetilla de cigarros pagada con tarjeta: **fase 26** (D-040), que migra la base
 sube el protocolo a la **versión 10**. Las dos se construyeron ese día y **están instaladas en los
 dos PC desde el 2026-10-10**, junto con la 24. El 2026-10-12 se construyó la **fase 27** (pedir
 por monto lo que se vende por peso; protocolo **11**) y, tras quedarse la caja 2 sin conexión el
-2026-10-21, la **fase 28** (D-041: la dirección del cable se vigila sola). **Las dos están sin
-instalar**: van juntas en la próxima visita (`INSTALACION/LEEME-PRIMERO.txt`). Para retomar, leer primero "Cómo retomar" en
+2026-10-21, la **fase 28** (D-041: la dirección del cable se vigila sola). **Las dos están
+instaladas en los dos PC desde el 2026-10-24.** Ese día se construyó la **fase 29** (D-042: un
+producto dado de baja ya no ocupa su código a escondidas; protocolo **12**), sin instalar. Para retomar, leer primero "Cómo retomar" en
 `docs/PLAN.md`.
 
 ## 2. Contexto del cliente

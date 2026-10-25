@@ -415,11 +415,12 @@ Boleta electrónica, impresoras y cajón de dinero **quedan fuera**: es otro pro
 2026-10-13); **la fase 28 está en `diseño`**. **834 pruebas en verde.** Esquema de la base en la
 **versión 8**, protocolo entre cajas en la **12** (fase 29).
 
-**Próxima visita: llevar las fases 27 y 28** (protocolo 11: los dos PC el mismo día). La lista
-de pasos está en `INSTALACION/LEEME-PRIMERO.txt`. Antes, copiar al pendrive `INSTALACION\` y
-`dist\PuntoYFamaCaja\` y comparar archivo por archivo.
+**La tienda funciona con las fases 27 y 28 desde el 2026-10-24**: instaladas en los dos PC
+(confirmado por Santiago). *Por confirmar:* si se hizo la prueba de que la dirección del cable se
+repone sola (punto 3 de `LEEME-PRIMERO.txt`). **Próxima visita: la fase 29** (protocolo 12: los
+dos PC el mismo día) y arreglar en la tienda el "lays" y el Raid (ver fase 29).
 
-**La tienda funciona con la versión de la fase 26** desde el **2026-10-10**: los dos PC
+Antes, la tienda funcionaba con la versión de la fase 26 desde el **2026-10-10**: los dos PC
 actualizados con `ACTUALIZAR-ESTE-PC.bat`, y Santiago informó que todo salió bien. Fue la primera
 actualización con migración de la base desde que la tienda está en producción. Lo que tiene hoy:
 usuarios por empleado, cierre por caja, arqueo, venta por peso, Productos para todos (D-038),
@@ -451,10 +452,10 @@ Soprole 200ml" (tenía su código de barras como precio; sección 11 de `DESPLIE
 - ¿Se marcan bien débito y crédito tras dos semanas de uso? Si no, se funden en "tarjeta".
 - La boleta electrónica, que es otro proyecto (`docs/BOLETA-ELECTRONICA-SII.md`).
 
-**Fase 27 (2026-10-12), hecha y sin instalar:** pedir un producto por peso dando el monto, que
+**Fase 27 (2026-10-12), instalada el 2026-10-24:** pedir un producto por peso dando el monto, que
 se cobra justo, y la ventana del vuelto rediseñada. **Protocolo a la 11.**
 
-**Fase 28 (2026-10-22), hecha y sin instalar:** el 2026-10-21 la caja 2 se quedó sin conexión
+**Fase 28 (2026-10-22), instalada el 2026-10-24:** el 2026-10-21 la caja 2 se quedó sin conexión
 porque el PC 2 perdió su dirección fija del cable (D-041). Se arregló a distancia; para que no
 vuelva a pasar, `PROTEGER-RED.bat` en los dos PC.
 
@@ -899,7 +900,7 @@ monto y vale en las dos cajas; nadie puede cobrar un total distinto del que se m
 
 ---
 
-## Fase 27 — Pedir un producto por peso dando el monto ✅ en código
+## Fase 27 — Pedir un producto por peso dando el monto ✅
 
 *2026-10-12.* Pedido por el cliente: cuando le piden "deme $2.000 de marraqueta", el cajero
 calculaba de cabeza cuántos gramos son. Ahora escribe el monto y el programa dice los gramos,
@@ -919,7 +920,7 @@ sin perder lo de siempre (gramos → precio). Ver D-037, punto 10.
       rótulo al lado
 - [x] Manual, sección 6: "Deme dos mil pesos de pan"
 - [x] Capturas y PDF del manual regenerados (2026-10-22, con la fase 28)
-- [ ] Pendrive e instalación en los dos PC: van con la fase 28
+- [x] Instalada en los dos PC el 2026-10-24, con la fase 28
 
 **Sin cambio de base** (`venta_linea.subtotal_clp` ya guardaba el importe de la línea), pero
 **protocolo a la 11**: los dos PC se actualizan juntos.
@@ -929,7 +930,7 @@ $2.000 justos, en la pantalla y en la venta guardada; escribir los gramos funcio
 
 ---
 
-## Fase 28 — La caja 2 sin conexión: la dirección del cable se vigila sola (D-041) ✅ en código
+## Fase 28 — La caja 2 sin conexión: la dirección del cable se vigila sola (D-041) ✅
 
 *2026-10-21/22.* **Lo que pasó.** La caja 2 decía "No hay conexión con la caja principal". Se
 diagnosticó a distancia, con fotos:
@@ -970,7 +971,8 @@ del controlador. El kit la ponía sin apagar la automática (DHCP) de forma expl
 - [x] **Pendrive listo (2026-10-24)**, `E:\PUNTO-Y-FAMA`: programa (173 archivos), kit (16) y manual comparados
       por SHA-256 con el original, sin diferencias; `--verificar` desde el pendrive, correcto.
       816 pruebas en verde
-- [ ] Instalar en los dos PC y hacer la prueba de abajo
+- [x] Instalada en los dos PC el 2026-10-24
+- [ ] *Por confirmar:* la prueba de abajo (la dirección se repone sola)
 
 **Criterio de aceptación, en la tienda:** tras `PROTEGER-RED.bat` en los dos PC, en el PC 2
 (como administrador) se pone a propósito la automática —`netsh interface ipv4 set address

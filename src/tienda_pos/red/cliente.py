@@ -180,6 +180,7 @@ class SesionRemota(Sesion):
         stock: int,
         por_peso: bool = False,
         es_cigarro: bool = False,
+        reactivar: bool = False,
     ) -> Producto:
         datos = self._llamar(
             "crear_producto",
@@ -191,6 +192,7 @@ class SesionRemota(Sesion):
                 "stock": stock,
                 "por_peso": por_peso,
                 "es_cigarro": es_cigarro,
+                "reactivar": reactivar,
             },
         )
         return protocolo.a_producto(datos)

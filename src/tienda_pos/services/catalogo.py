@@ -13,6 +13,8 @@ from ..db.connection import escribir_meta, leer_meta, transaccion
 from ..domain.errors import (
     CodigoInvalido,
     DatosInvalidos,
+    ProductoDeBaja,
+    ProductoDuplicado,
     ProductoNoEncontrado,
 )
 from ..domain.models import Producto, Usuario
@@ -43,6 +45,8 @@ def consultar_por_codigo(
     Raises:
         CodigoInvalido: el código está vacío o tiene caracteres imposibles.
         ProductoNoEncontrado: el código es válido pero no está en el catálogo.
+        ProductoDeBaja: el código es de un producto dado de baja (fase 29). Es un
+            `ProductoNoEncontrado`, pero dice de qué producto era.
     """
     if not cb.es_valido(codigo):
         raise CodigoInvalido(codigo.strip())
@@ -55,6 +59,9 @@ def consultar_por_codigo(
             # arrastrar ni verse afectado por lo que esté haciendo la venta en curso.
             with transaccion(conexion):
                 repo_codigos.registrar(conexion, limpio)
+        de_baja = repo_productos.obtener_por_codigo(conexion, limpio, incluir_inactivos=True)
+        if de_baja is not None:
+            raise ProductoDeBaja(limpio, de_baja.nombre)
         raise ProductoNoEncontrado(limpio)
 
     return producto
@@ -161,8 +168,14 @@ def crear_producto(
     stock: int = 0,
     por_peso: bool = False,
     es_cigarro: bool = False,
+    reactivar: bool = False,
 ) -> Producto:
     """Da de alta un producto. Cualquier usuario con sesión (D-038).
+
+    Si el código es de un producto **dado de baja** (fase 29), no se crea otro: se levanta
+    `ProductoDeBaja`, que dice de cuál, y la pantalla pregunta si activarlo. Con `reactivar`, ese
+    mismo producto vuelve a estar a la venta con los datos que se escribieron ahora. Es el mismo
+    registro, así que sus ventas pasadas siguen siendo suyas.
 
     Con `es_cigarro` (fase 26, D-040), cada unidad pagada con tarjeta lleva el recargo de
     `recargo_cigarro`. Un cigarro no se vende por peso.
@@ -171,7 +184,7 @@ def crear_producto(
     de barras, el sistema le da uno interno: el pan no trae etiqueta y se vende buscándolo.
 
     Raises:
-        DatosInvalidos, ProductoDuplicado
+        DatosInvalidos, ProductoDuplicado, ProductoDeBaja
     """
     from .auth import exigir_sesion  # importación local: evita un ciclo entre servicios
 
@@ -181,6 +194,23 @@ def crear_producto(
             codigo = _codigo_interno(conexion)
         codigo, nombre = _validar_datos(codigo, nombre, precio_clp, stock)
         _validar_cigarro(bool(por_peso), bool(es_cigarro))
+
+        ocupado = repo_productos.obtener_por_codigo(conexion, codigo, incluir_inactivos=True)
+        if ocupado is not None and ocupado.activo:
+            raise ProductoDuplicado(codigo, ocupado.nombre)
+        if ocupado is not None:
+            if not reactivar:
+                raise ProductoDeBaja(codigo, ocupado.nombre)
+            ocupado.nombre = nombre
+            ocupado.precio_clp = precio_clp
+            ocupado.stock = stock
+            ocupado.por_peso = bool(por_peso)
+            ocupado.es_cigarro = bool(es_cigarro)
+            ocupado.activo = True
+            repo_productos.actualizar(conexion, ocupado)
+            repo_codigos.marcar_resuelto(conexion, codigo)
+            return ocupado
+
         producto = repo_productos.crear(
             conexion,
             Producto(
@@ -231,6 +261,18 @@ def actualizar_producto(
         if stock is None:
             stock = existente.stock
         codigo, nombre = _validar_datos(codigo, nombre, precio_clp, stock, existente.stock)
+        if codigo != existente.codigo_barras:
+            # Fase 29: si el código nuevo ya lo tiene otro, que el mensaje diga cuál. Si ese
+            # otro está dado de baja no aparece en ninguna lista, y "ya existe" no se entendía.
+            ocupado = repo_productos.obtener_por_codigo(conexion, codigo, incluir_inactivos=True)
+            if ocupado is not None and ocupado.activo:
+                raise ProductoDuplicado(codigo, ocupado.nombre)
+            if ocupado is not None:
+                raise DatosInvalidos(
+                    f"El código {codigo} es de «{ocupado.nombre}», que está dado de baja. "
+                    "Para usar ese código, cree un producto nuevo con él: el programa "
+                    "ofrecerá activarlo."
+                )
         if por_peso is not None:
             existente.por_peso = bool(por_peso)
         # None lo deja como estaba, como `por_peso`: quien no sabe de cigarros no lo borra.

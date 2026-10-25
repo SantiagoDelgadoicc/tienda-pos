@@ -49,8 +49,10 @@ _FORMATO_FECHA_HORA = "%Y-%m-%d %H:%M:%S"
 #: tarjeta (D-040): el producto dice si es cigarro, la venta trae su recargo y hay dos operaciones
 #: nuevas para leerlo y cambiarlo · 11, pedir por monto lo que se vende por peso (fase 27): la
 #: línea del carrito trae el monto que se cobra, y un servidor de la 10 lo ignoraría y cobraría
-#: el precio de los gramos.
-VERSION_PROTOCOLO = 11
+#: el precio de los gramos · 12, los productos dados de baja (fase 29): un error nuevo,
+#: `ProductoDeBaja`, que una caja de la 11 mostraría como un error cualquiera, y
+#: `crear_producto` acepta `reactivar`, que un servidor de la 11 rechazaría.
+VERSION_PROTOCOLO = 12
 
 
 # --------------------------------------------------------------------------- dominio → JSON
@@ -207,6 +209,7 @@ _ERRORES: dict[str, type[errors.ErrorDominio]] = {
     for clase in (
         errors.CodigoInvalido,
         errors.ProductoNoEncontrado,
+        errors.ProductoDeBaja,
         errors.ProductoDuplicado,
         errors.DatosInvalidos,
         errors.StockInsuficiente,

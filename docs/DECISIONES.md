@@ -1526,3 +1526,31 @@ Se quita con `schtasks /delete /tn "Punto y Fama - Vigilar red" /f` y borrando
 `C:\ProgramData\PuntoYFama`. Registrar la tarea y cambiar la dirección **no se pudo probar en el
 equipo de desarrollo**, que no tiene tarjeta de cable: se probó en simulado, y se prueba en la
 tienda reiniciando los dos PC.
+
+---
+
+## D-042 — Un código de un producto dado de baja se puede volver a usar, activándolo
+
+*2026-10-24.* **Estado:** construida (fase 29 de `PLAN.md`), sin instalar. **Decide:** Santiago,
+a partir de lo encontrado en el respaldo de la tienda.
+
+**Contexto.** Dar de baja un producto no lo borra (el historial de ventas lo necesita), así que su
+código sigue ocupado. Desde D-038 cualquier empleado puede darlo de baja, y nada en el programa
+mostraba los productos dados de baja: escanearlo decía "no está en el catálogo", y cargarlo de
+nuevo decía "ya existe", sin decir cuál. En la tienda terminaron cargando productos con códigos
+inventados (un "lays" desde septiembre; casi seguro un Raid).
+
+**Decisión.**
+
+1. **Al crear un producto con el código de uno dado de baja, se ofrece activar ese mismo
+   registro** con los datos nuevos. No se crea otro: el código es único, y así las ventas
+   anteriores siguen siendo del producto.
+2. **Escanear un código dado de baja dice de qué producto es** y que se active en Productos. No
+   se vende sin activarlo: dar de baja sigue significando "no se vende".
+3. **Todo "ya existe" nombra al producto que tiene el código.**
+
+**Alternativa descartada por ahora:** una lista de dados de baja en Productos, con botón
+"Activar". Es más pantalla para algo que se resuelve en el momento en que se necesita: al
+escanear o al cargar.
+
+**Consecuencias.** Protocolo 12 (los dos PC el mismo día). Sin cambio de base.

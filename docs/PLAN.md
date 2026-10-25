@@ -412,8 +412,8 @@ Boleta electrónica, impresoras y cajón de dinero **quedan fuera**: es otro pro
 ### Cómo retomar (estado al 2026-10-22)
 
 **Dónde está todo:** rama `diseño`. `main` tiene hasta la fase 27 (PR #14, fusionado el
-2026-10-13); **la fase 28 está en `diseño`**. **816 pruebas en verde.** Esquema de la base en la
-**versión 8**, protocolo entre cajas en la **11**.
+2026-10-13); **la fase 28 está en `diseño`**. **834 pruebas en verde.** Esquema de la base en la
+**versión 8**, protocolo entre cajas en la **12** (fase 29).
 
 **Próxima visita: llevar las fases 27 y 28** (protocolo 11: los dos PC el mismo día). La lista
 de pasos está en `INSTALACION/LEEME-PRIMERO.txt`. Antes, copiar al pendrive `INSTALACION\` y
@@ -976,6 +976,47 @@ del controlador. El kit la ponía sin apagar la automática (DHCP) de forma expl
 (como administrador) se pone a propósito la automática —`netsh interface ipv4 set address
 name="Ethernet" dhcp`—; en 10 minutos como mucho, o al reiniciar, vuelve sola a `192.168.50.2`,
 la caja 2 conecta y `vigilar.log` lo cuenta.
+
+---
+
+## Fase 29 — Los productos dados de baja ya no ocupan su código a escondidas ✅ en código
+
+*2026-10-24.* **Lo que pasó.** En la tienda, un Raid "no funcionaba": al cargarlo decía "Ya existe
+un producto con ese código", no aparecía al buscarlo, y al escanearlo tampoco. Se revisó el
+respaldo del PC 1 de ese día (`RESPALDOS\PC1-20261024-124314`, 1.035 productos):
+
+- **Un "lays" (`7802000021763`) dado de baja el 2026-09-14** se escaneó **11 veces** como "no
+  encontrado" hasta el 2026-10-19, y hay un "lays queso cheddar" cargado con un código inventado
+  (`2896527`). Es el mismo síntoma: un producto dado de baja **sigue ocupando su código**, no se
+  ve en ninguna lista, no se vende, y el programa no tenía forma de verlo ni de reactivarlo.
+- **El Raid** es casi seguro "Raid mata mosca, mosquito y zancudos 255g", cargado el 2026-10-24 a
+  las 08:41 con un código inventado (`2896533`). **Su código real no está en el respaldo**, así
+  que no se pudo confirmar quién lo ocupa. Con esta versión, escanearlo dirá el nombre del
+  producto que lo tiene.
+
+**El hueco.** Desde D-038 cualquier empleado da de baja productos, y la baja es lógica (no se
+borra, por el historial). Pero el código quedaba ocupado, y los mensajes no decían por quién.
+
+- [x] `ProductoDeBaja` (un `ProductoNoEncontrado` que dice de qué producto era el código)
+- [x] Escanear un código dado de baja: la venta dice "«lays» (código …) está dado de baja. Para
+      venderlo, actívelo en Productos"; la consulta de precio, lo mismo. Sigue quedando en
+      pendientes
+- [x] **Crear un producto con ese código pregunta si activarlo**, con los datos que se
+      escribieron. Es el mismo registro: sus ventas pasadas se conservan. Recomendado por Claude
+      y aceptado por Santiago al pedir "hay que trabajar"
+- [x] "Ya existe un producto con el código …" dice ahora **de cuál** («nombre»), al crear y al
+      cambiar un código; cambiar al código de uno dado de baja explica cómo usarlo
+- [x] **Protocolo a la versión 12** (error nuevo y `crear_producto` con `reactivar`)
+- [x] Pruebas: `test_productos_de_baja.py` (18), con un servidor de verdad para la caja 2
+- [ ] Instalar en los dos PC (protocolo 12: el mismo día)
+- [ ] **En la tienda, arreglar los datos:** escanear la bolsa del "lays" y el Raid; donde diga
+      "dado de baja", crearlo en Productos con su código y su nombre (el programa ofrece
+      activarlo); después dar de baja los que quedaron con código inventado (`2896527`,
+      `2896533`) si son el mismo producto
+
+**Criterio de aceptación:** escanear un producto dado de baja dice su nombre; crearlo con su
+código lo trae de vuelta con los datos nuevos y sus ventas anteriores; nadie vuelve a ver "ya
+existe" sin saber de qué producto se trata.
 
 ---
 

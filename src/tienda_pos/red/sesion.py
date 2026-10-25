@@ -88,6 +88,7 @@ class Sesion(ABC):
         stock: int,
         por_peso: bool = False,
         es_cigarro: bool = False,
+        reactivar: bool = False,
     ) -> Producto: ...
 
     @abstractmethod
@@ -297,9 +298,18 @@ class SesionLocal(Sesion):
         stock: int,
         por_peso: bool = False,
         es_cigarro: bool = False,
+        reactivar: bool = False,
     ) -> Producto:
         return catalogo.crear_producto(
-            self._conexion, usuario, codigo, nombre, precio_clp, stock, por_peso, es_cigarro
+            self._conexion,
+            usuario,
+            codigo,
+            nombre,
+            precio_clp,
+            stock,
+            por_peso,
+            es_cigarro,
+            reactivar=reactivar,
         )
 
     @_serializado

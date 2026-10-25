@@ -27,7 +27,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..domain.errors import ErrorDominio, ProductoNoEncontrado
+from ..domain.errors import ErrorDominio, ProductoDeBaja, ProductoNoEncontrado
 from ..domain.models import Producto, Usuario
 from ..red.sesion import Sesion
 from ..utils.money import formatear_clp, formatear_peso, parsear_clp
@@ -519,13 +519,35 @@ class ProductosView(QWidget):
         if not dialogo.exec():
             return
         codigo, nombre, precio, stock, por_peso = dialogo.datos
-        try:
-            self._sesion.crear_producto(
-                self.usuario, codigo, nombre, precio, stock, por_peso, es_cigarro=dialogo.es_cigarro
-            )
-        except ErrorDominio as error:
-            dialogos.mostrar_error(self, str(error))
-            return
+        reactivar = False
+        while True:
+            try:
+                self._sesion.crear_producto(
+                    self.usuario,
+                    codigo,
+                    nombre,
+                    precio,
+                    stock,
+                    por_peso,
+                    es_cigarro=dialogo.es_cigarro,
+                    reactivar=reactivar,
+                )
+                break
+            except ProductoDeBaja as error:
+                # Fase 29: el código es de un producto dado de baja. Antes decía "ya existe" y
+                # no aparecía en ninguna lista; ahora dice cuál es y ofrece traerlo de vuelta.
+                if reactivar or not dialogos.confirmar(
+                    self,
+                    "Producto dado de baja",
+                    f"{error}\n\n¿Volver a activarlo con los datos que escribió?\n"
+                    "Sus ventas anteriores se conservan.",
+                    texto_si="Sí, activarlo",
+                ):
+                    return
+                reactivar = True
+            except ErrorDominio as error:
+                dialogos.mostrar_error(self, str(error))
+                return
         self.recargar()
 
     def _al_dia(self, producto: Producto) -> Producto | None:

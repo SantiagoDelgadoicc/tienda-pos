@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..domain.errors import ErrorDominio, ProductoNoEncontrado
+from ..domain.errors import ErrorDominio, ProductoDeBaja, ProductoNoEncontrado
 from ..red.sesion import Sesion
 from ..utils import sonido
 from ..utils.money import formatear_clp, formatear_peso
@@ -140,6 +140,9 @@ class ConsultaView(QWidget):
         poder invocarlo desde las pruebas y desde la herramienta de capturas."""
         try:
             producto = self._sesion.consultar_por_codigo(codigo)
+        except ProductoDeBaja as error:
+            self._mostrar_aviso(f"{error} Para venderlo, hay que activarlo en Productos.")
+            return
         except ProductoNoEncontrado:
             self._mostrar_no_encontrado(codigo)
             return

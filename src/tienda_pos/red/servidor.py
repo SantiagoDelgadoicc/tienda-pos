@@ -178,6 +178,7 @@ def _crear_producto(sesion: SesionLocal, a: dict[str, Any]) -> dict[str, Any]:
         a.get("stock", 0),
         bool(a.get("por_peso", False)),
         bool(a.get("es_cigarro", False)),
+        reactivar=bool(a.get("reactivar", False)),
     )
     return protocolo.de_producto(producto)
 

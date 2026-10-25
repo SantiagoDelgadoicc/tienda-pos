@@ -43,7 +43,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..domain.errors import CajaCerrada, ErrorDominio, ProductoNoEncontrado
+from ..domain.errors import CajaCerrada, ErrorDominio, ProductoDeBaja, ProductoNoEncontrado
 from ..domain.models import MedioPago, Usuario
 from ..red.cliente import ServidorNoDisponible
 from ..red.sesion import Sesion
@@ -778,6 +778,16 @@ class VentaView(QWidget):
         """Busca el producto y lo añade al carrito, o explica por qué no se pudo."""
         try:
             producto = self._sesion.consultar_por_codigo(codigo)
+        except ProductoDeBaja as error:
+            # Fase 29: no es un código desconocido, es un producto que alguien dio de baja.
+            dialogos.mostrar_error(
+                self,
+                f"{error}\n\nPara venderlo, actívelo en Productos: «Nuevo producto» con este "
+                "mismo código.",
+                "Producto dado de baja",
+            )
+            self.enfocar_escaneo()
+            return
         except ProductoNoEncontrado:
             self._codigo_no_encontrado(codigo)
             return

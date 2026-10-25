@@ -1267,8 +1267,9 @@ class VentaView(QWidget):
         if self._medio is MedioPago.EFECTIVO and self._carrito.total_clp > 0:
             # En efectivo, la ventana del vuelto (fase 25, D-039). Ya es una confirmación, así
             # que reemplaza a la otra y aparece aunque la confirmación esté apagada en F9.
+            # Lo que se cobra de verdad: redondeado a la decena (fase 30).
             cobrar, recibido = self.pedir_pago_efectivo(
-                self._carrito.total_clp, self._recibido_previo
+                self._carrito.total_con(MedioPago.EFECTIVO), self._recibido_previo
             )
             if not cobrar:
                 self.enfocar_escaneo()
@@ -1505,13 +1506,20 @@ class VentaView(QWidget):
         self.etiqueta_descuento.setText(self._titulo_descuento(hay_descuento_de_linea).upper())
 
         recargo = carrito.recargo_clp(self._medio)
-        self.fila_recargo.setVisible(recargo > 0)
+        # La misma fila sirve para el redondeo del efectivo (fase 30): nunca van juntos, porque
+        # el recargo es solo con tarjeta y el redondeo solo en efectivo.
+        redondeo = carrito.redondeo_clp(self._medio)
+        self.fila_recargo.setVisible(recargo > 0 or redondeo != 0)
         if recargo:
             self.etiqueta_recargo.setText(
                 f"RECARGO CIGARROS ({carrito.cajetillas} × "
                 f"{formatear_clp(carrito.recargo_unitario_clp or 0)})"
             )
             self.valor_recargo.setText(f"+{formatear_clp(recargo)}")
+        elif redondeo:
+            self.etiqueta_recargo.setText("REDONDEO")
+            signo = "+" if redondeo > 0 else "-"
+            self.valor_recargo.setText(f"{signo}{formatear_clp(abs(redondeo))}")
 
     def _ajustar_total(self) -> None:
         """Pinta el total al mayor tamaño que quepa dentro de la tarjeta.

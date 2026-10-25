@@ -412,12 +412,12 @@ Boleta electrónica, impresoras y cajón de dinero **quedan fuera**: es otro pro
 ### Cómo retomar (estado al 2026-10-22)
 
 **Dónde está todo:** rama `diseño`. `main` tiene hasta la fase 27 (PR #14, fusionado el
-2026-10-13); **la fase 28 está en `diseño`**. **834 pruebas en verde.** Esquema de la base en la
+2026-10-13); **la fase 28 está en `diseño`**. **859 pruebas en verde.** Esquema de la base en la
 **versión 8**, protocolo entre cajas en la **12** (fase 29).
 
 **La tienda funciona con las fases 27 y 28 desde el 2026-10-24**: instaladas en los dos PC
 (confirmado por Santiago). *Por confirmar:* si se hizo la prueba de que la dirección del cable se
-repone sola (punto 3 de `LEEME-PRIMERO.txt`). **Próxima visita: la fase 29** (protocolo 12: los
+repone sola (punto 3 de `LEEME-PRIMERO.txt`). **Próxima visita: las fases 29 y 30** (protocolo 12: los
 dos PC el mismo día) y arreglar en la tienda el "lays" y el Raid (ver fase 29).
 
 Antes, la tienda funcionaba con la versión de la fase 26 desde el **2026-10-10**: los dos PC
@@ -1019,6 +1019,32 @@ borra, por el historial). Pero el código quedaba ocupado, y los mensajes no dec
 **Criterio de aceptación:** escanear un producto dado de baja dice su nombre; crearlo con su
 código lo trae de vuelta con los datos nuevos y sus ventas anteriores; nadie vuelve a ver "ya
 existe" sin saber de qué producto se trata.
+
+---
+
+## Fase 30 — En efectivo se cobra a la decena (D-043) ✅ en código
+
+*2026-10-24.* **Pedido por el cliente:** "las que terminen en 5 o más, redondear arriba; en 4,
+abajo", porque en Chile ya no se paga con monedas de $1 y $5. Se nota sobre todo en lo que se
+vende por peso ($2.797). Santiago decidió hacerlo **como la ley** (Ley 20.956), que difiere en
+el 5: **de 1 a 5 se baja, de 6 a 9 se sube**, y **solo en efectivo**, sobre el **total** de la
+venta y no producto por producto.
+
+- [x] `services/venta.redondeo_efectivo` y `Carrito.redondeo_clp`; `total_con(EFECTIVO)` ya
+      redondeado. **Lo decide el servidor**, como el recargo: la caja solo lo muestra
+- [x] Sin cambio de base: el redondeo va dentro de `venta.total_clp`, y `Venta.redondeo_clp` es
+      la diferencia con subtotal − descuento + recargo. El arqueo suma `total_clp`, así que **el
+      efectivo esperado es lo que de verdad entró al cajón**
+- [x] Pantalla de venta: fila "REDONDEO +$3" en efectivo (la misma del recargo, que nunca va con
+      efectivo); el vuelto se calcula sobre el total redondeado
+- [x] Ventas del día y cierre muestran el redondeo de cada venta
+- [x] Pruebas: `test_redondeo_efectivo.py` (25), con la caja 2 contra un servidor de verdad. Siete
+      pruebas que esperaban totales en efectivo sin redondear se ajustaron, con el porqué
+- [x] Va con la fase 29 en el **protocolo 12**, que no se ha instalado: no hace falta otro número
+- [ ] Instalar con la fase 29
+
+**Criterio de aceptación:** 350 g de jamón ($2.797) se cobran $2.800 en efectivo y $2.797 con
+débito; el cierre y el arqueo cuadran con lo cobrado.
 
 ---
 

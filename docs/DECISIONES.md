@@ -1554,3 +1554,26 @@ inventados (un "lays" desde septiembre; casi seguro un Raid).
 escanear o al cargar.
 
 **Consecuencias.** Protocolo 12 (los dos PC el mismo día). Sin cambio de base.
+
+---
+
+## D-043 — En efectivo, el total se redondea a la decena según la Ley 20.956
+
+*2026-10-24.* **Estado:** construida (fase 30 de `PLAN.md`), sin instalar. **Decide:** Santiago, a
+partir de un pedido del cliente.
+
+**Contexto.** El cliente pidió redondear porque ya no circulan las monedas de $1 y $5. Su regla
+("5 o más, arriba") no coincide con la ley en el 5.
+
+**Decisión.**
+
+1. **La regla de la ley:** si el total termina en 1 a 5 se baja a la decena; en 6 a 9, se sube.
+2. **Solo en efectivo.** Con débito y crédito se cobra exacto.
+3. **Sobre el total de la venta**, no producto por producto: es lo que dice la ley, y redondear
+   cada línea acumularía diferencias.
+4. **Lo calcula el servidor** y la caja lo muestra, como el recargo de los cigarros.
+5. **Sin columna nueva:** va dentro de `venta.total_clp`; el redondeo de una venta es la
+   diferencia con subtotal − descuento + recargo. El arqueo y el cierre cuadran sin tocarlos.
+
+**Consecuencias.** Un total en efectivo de $5 se cobra $0, como manda la ley. Las ventas
+anteriores no cambian.

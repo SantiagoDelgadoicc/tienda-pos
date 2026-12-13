@@ -451,13 +451,16 @@ QFrame#tarjeta {{
 /* Selector del medio de pago, sobre el botón de cobrar (fase 17, D-034). El elegido lleva el
    color de su medio; efectivo, el de lo corriente. Cada medio tiene el mismo color aquí y en el
    cierre, que es lo que hace que el color diga algo. */
+/* El selector de medio no crece con la letra: se usa de cerca, y en su tercio de la columna
+   (81 px) "Efectivo" en negrita no cabía a 18 px y se veía "Efectivc" (visto en la tienda,
+   2026-12-12). Relleno lateral corto por lo mismo. */
 QPushButton#segmentoPago {{
     background-color: {p.superficie};
     color: {p.texto_suave};
     border: 1px solid {p.borde_fuerte};
     border-radius: {RADIO_PILDORA_BAJA}px;
-    padding: 7px 10px;
-    font-size: 14px;
+    padding: 7px 6px;
+    font-size: 14px; /* fijo */
     font-weight: 600;
 }}
 QPushButton#segmentoPago:hover {{

@@ -1050,8 +1050,9 @@ como en su programa antiguo (el pan, la palta). Sin foto, por decisión de Santi
 - [x] Pruebas: `test_accesos_por_peso.py` (16), con la caja 2 contra un servidor de verdad
 - [ ] Instalar con la fase 29 (protocolo 12: los dos PC el mismo día)
 
-**Visto de paso, sin arreglar:** con la letra "muy grande", el botón "Efectivo" se corta
-("Efectivc"). Ya pasaba antes; se ve en la foto del cliente.
+- [x] **Arreglado de paso:** con la letra "muy grande", el botón "Efectivo" se cortaba
+      ("Efectivc"; ya pasaba antes y se ve en la foto del cliente). El selector de medio ya no
+      crece con la letra, como los demás controles que se usan de cerca
 
 **Criterio de aceptación:** en la tienda, con su letra, el cajero toca "Por peso", escribe "pan"
 o toca el cuadrado del pan, escribe los gramos y el pan queda en el carrito, sin que la tarjeta de

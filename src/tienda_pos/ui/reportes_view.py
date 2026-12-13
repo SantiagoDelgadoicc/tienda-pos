@@ -216,10 +216,6 @@ class ReportesView(QWidget):
         # para que el total no parezca mayor que la suma de los productos sin explicación.
         recargo = (
             f"  ·  recargo cigarros {formatear_clp(venta.recargo_clp)}" if venta.recargo_clp else ""
-        ) + (
-            f"  ·  redondeo {'+' if venta.redondeo_clp > 0 else '-'}{formatear_clp(abs(venta.redondeo_clp))}"
-            if venta.redondeo_clp
-            else ""
         )
         medio = f"  ·  {_nombre_medio(venta)}" if venta.medio_pago else ""
         self.titulo_detalle.setText(

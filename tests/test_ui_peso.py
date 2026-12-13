@@ -51,7 +51,7 @@ class TestAgregar:
         assert vista.tabla.item(0, venta_view.COL_CANTIDAD).text() == "350 g"
         assert vista.tabla.item(0, venta_view.COL_PRECIO).text() == "$7.990/kg"
         assert vista.tabla.item(0, venta_view.COL_SUBTOTAL).text() == "$2.797"
-        assert vista.valor_total.text() == "$2.800"  # en efectivo, a la decena (fase 30)
+        assert vista.valor_total.text() == "$2.797"
 
     def test_un_producto_por_unidad_no_pregunta_nada(self, ventana, pesos) -> None:
         _, preguntas = pesos
@@ -121,7 +121,7 @@ class TestCobrar:
         venta = repo_ventas.del_dia(conexion)[-1]
         lineas = repo_ventas.lineas_de(conexion, venta.id)
         assert [linea.gramos for linea in lineas] == [None, 750]
-        assert venta.total_clp == 8280  # 2.290 + 5.993, a la decena en efectivo
+        assert venta.total_clp == 2290 + 5993
 
 
 class TestPorMonto:
@@ -148,7 +148,7 @@ class TestPorMonto:
         monkeypatch.setattr(vista, "pedir_gramos", lambda *a: visto.append(a) or (350, None))
         vista.aumentar_cantidad(JAMON)
         assert visto == [("Jamón pierna", 7990, 250, 2000)]
-        assert vista.valor_total.text() == "$2.800"  # se pesó: $2.797, a la decena en efectivo
+        assert vista.valor_total.text() == "$2.797"  # se pesó: vuelve al precio de los gramos
 
 
 class TestDialogoPeso:

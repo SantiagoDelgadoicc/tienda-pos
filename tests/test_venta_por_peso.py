@@ -258,7 +258,7 @@ class TestCobro:
             1,
             2797,
         )
-        assert venta.total_clp == 2800  # $2.797, a la decena en efectivo (fase 30)
+        assert venta.total_clp == 2797
 
     def test_el_stock_baja_en_gramos(self, conexion, jamon) -> None:
         carrito = servicio_venta.Carrito()
@@ -299,9 +299,9 @@ class TestCobro:
         _cobrar(conexion, carrito)
         resumen = reportes.resumen_del_dia(conexion)
         assert resumen["articulos"] == 3
-        assert resumen["total_clp"] == 8570  # 5.993 + 2.580, cobradas en efectivo a la decena
+        assert resumen["total_clp"] == 5993 + 2580
         cierre = reportes.cierre_de_caja(conexion, None, CAJA)
-        assert cierre.articulos == 3 and cierre.total_clp == 8570  # lo cobrado
+        assert cierre.articulos == 3 and cierre.total_clp == 5993 + 2580
         assert [linea.gramos for linea in cierre.ventas[0].lineas] == [750, None]
 
 
@@ -369,7 +369,7 @@ class TestPorLaRed:
         carrito.agregar(encontrado, gramos=750)
         venta = secundaria.cerrar_venta(carrito, jefe, "p1")
 
-        assert venta.total_clp == 1870  # 1.867,5 → $1.868, y a la decena en efectivo
+        assert venta.total_clp == 1868  # 1.867,5
         guardada = repo_ventas.lineas_de(conexion, venta.id)[0]
         assert guardada.gramos == 750 and guardada.subtotal_clp == 1868
 

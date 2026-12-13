@@ -28,9 +28,8 @@ sube el protocolo a la **versión 10**. Las dos se construyeron ese día y **est
 dos PC desde el 2026-10-10**, junto con la 24. El 2026-10-12 se construyó la **fase 27** (pedir
 por monto lo que se vende por peso; protocolo **11**) y, tras quedarse la caja 2 sin conexión el
 2026-10-21, la **fase 28** (D-041: la dirección del cable se vigila sola). **Las dos están
-instaladas en los dos PC desde el 2026-10-24.** Ese día se construyeron la **fase 29** (D-042: un
-producto dado de baja ya no ocupa su código a escondidas; protocolo **12**) y la **fase 30**
-(D-043: el efectivo se cobra a la decena), sin instalar. Para retomar, leer primero "Cómo retomar" en
+instaladas en los dos PC desde el 2026-10-24.** Ese día se construyó la **fase 29** (D-042: un
+producto dado de baja ya no ocupa su código a escondidas; protocolo **12**), sin instalar. Para retomar, leer primero "Cómo retomar" en
 `docs/PLAN.md`.
 
 ## 2. Contexto del cliente
@@ -150,12 +149,6 @@ Pedido el 2026-10-12 (fase 27, D-037 punto 10):
 - **En la venta por peso, poder escribir el monto** ("deme $2.000 de pan") y que el programa
   calcule los gramos, manteniendo lo de escribir los gramos. **Se cobra el monto justo**; la
   fracción de gramo no importa (Santiago, tras probarlo). Protocolo a la **versión 11**.
-
-Pedido el 2026-10-24 (fase 30, D-043):
-
-- **Redondear lo que se paga en efectivo**, porque ya no circulan monedas de $1 y $5. El cliente
-  dijo "5 o más arriba"; **Santiago decidió seguir la Ley 20.956** (de 1 a 5 abajo, de 6 a 9
-  arriba), sobre el total y solo en efectivo.
 
 ### 3.2 Decidido por Santiago (dueño del proyecto)
 
@@ -329,7 +322,7 @@ src/tienda_pos/
     movimiento.py         duraciones, curvas y animaciones compartidas
   utils/                  dinero, códigos de barras, lector, sonido, registro
 tools/                    construir, icono, capturas, acceso directo
-tests/                    859 pruebas
+tests/                    834 pruebas
 ```
 
 **Regla dura: `services/` y `domain/` no importan nada de Qt.** Así la lógica de negocio se
@@ -366,7 +359,7 @@ python main.py                        # ejecutar
 python main.py --verificar            # arrancar sin interfaz y comprobar que todo va bien
 python main.py --demo                 # con el catálogo y los usuarios de ejemplo, en una base vacía
 python main.py --reiniciar-admin      # recuperar un administrador; solo en el PC de la base
-pytest                                # pruebas (859, cuatro minutos)
+pytest                                # pruebas (834, cuatro minutos)
 pytest --cov=tienda_pos               # con cobertura
 
 python tools/construir.py             # empaquetar PuntoYFamaCaja.exe

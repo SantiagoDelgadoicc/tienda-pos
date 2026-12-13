@@ -541,8 +541,8 @@ QLineEdit#campoNombre:focus {{
     border: 2px solid {p.acento};
     padding: 20px 15px;
 }}
-/* Accesos rápidos por peso (fase 31): un buscador corto y cuadrados de tinte suave, como una
-   fila de tabla. Sin color propio: el rojo es del foco y el verde de lo que confirma. */
+/* El buscador de la lista por peso (fase 31): corto, para que quepa en el hueco de la columna.
+   Sin color propio: el rojo es del foco y el verde de lo que confirma. */
 QLineEdit#campoPorPeso {{
     background-color: {p.superficie};
     border: 1px solid {p.borde_fuerte};
@@ -555,36 +555,24 @@ QLineEdit#campoPorPeso:focus {{
     border: 2px solid {p.acento};
     padding: 7px 9px;
 }}
-QPushButton#accesoPeso {{
-    background-color: {p.superficie_alterna};
+/* La lista de productos por peso (fase 31): filas como las de la búsqueda por nombre. El
+   nombre y el precio los pinta el delegado; aquí, el fondo, el marco y la fila marcada. */
+QListWidget#listaPorPeso {{
+    background-color: {p.superficie};
     border: 1px solid {p.borde};
     border-radius: {RADIO_PEQUENO}px;
-    padding: 0px;
-    text-align: left;
-}}
-QPushButton#accesoPeso:hover {{
-    border: 1px solid {p.borde_fuerte};
-}}
-QPushButton#accesoPeso:pressed {{
-    background-color: {p.pulsado};
-}}
-QLabel#accesoPesoNombre {{
-    background: transparent;
-    color: {p.texto};
     font-size: 15px;
-    font-weight: 600;
+    outline: none;
 }}
-QLabel#accesoPesoPrecio {{
-    background: transparent;
-    color: {p.texto_suave};
-    font-size: 12px;
+QListWidget#listaPorPeso::item {{
+    border-bottom: 1px solid {p.borde_suave};
 }}
-/* La lista de cuadrados flota sobre el carrito: una tarjeta con el filete un poco más marcado,
-   para que se lea como algo encima y no como parte de la tabla. */
-QFrame#listaPorPeso {{
-    background-color: {p.superficie};
-    border: 1px solid {p.borde_fuerte};
-    border-radius: {RADIO_TARJETA}px;
+QListWidget#listaPorPeso::item:hover {{
+    background-color: {p.superficie_alterna};
+}}
+QListWidget#listaPorPeso::item:selected {{
+    background-color: {p.seleccion};
+    color: {p.texto};
 }}
 QListView#listaNombres {{
     background-color: {p.superficie};

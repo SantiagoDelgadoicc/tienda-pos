@@ -154,10 +154,9 @@ Pedido el 2026-12-12 (fase 31), con una foto de la pantalla de venta:
 
 - **En el hueco de la columna derecha, buscar solo entre los productos por peso** ("que sea lo
   mismo que buscar con nombre, pero que salgan solo los por peso").
-- **Accesos rápidos tipo "cuadraditos"**, como en su programa antiguo (pan, palta), **sin foto**
-  (Santiago). Que sean los mismos productos por peso, los más vendidos primero, y que la lista
-  se despliegue encima del carrito lo decidió Santiago al construirlo: en el hueco solo cabe el
-  buscador con la letra agrandada que usa la tienda.
+- **Accesos rápidos tipo "cuadraditos"**, como en su programa antiguo (pan, palta). **Se
+  omitieron** (Santiago, tras probar dos versiones): la lista por peso, con los más vendidos del
+  mes primero, ya cumple ese papel.
 
 Pedido el 2026-10-24 y **retirado el 2026-12-12**: redondear el efectivo (D-043). Se construyó
 a la decena, según la Ley 20.956 (fase 30), y Santiago decidió no hacer ningún redondeo: se
@@ -335,7 +334,7 @@ src/tienda_pos/
     movimiento.py         duraciones, curvas y animaciones compartidas
   utils/                  dinero, códigos de barras, lector, sonido, registro
 tools/                    construir, icono, capturas, acceso directo
-tests/                    850 pruebas
+tests/                    853 pruebas
 ```
 
 **Regla dura: `services/` y `domain/` no importan nada de Qt.** Así la lógica de negocio se
@@ -372,7 +371,7 @@ python main.py                        # ejecutar
 python main.py --verificar            # arrancar sin interfaz y comprobar que todo va bien
 python main.py --demo                 # con el catálogo y los usuarios de ejemplo, en una base vacía
 python main.py --reiniciar-admin      # recuperar un administrador; solo en el PC de la base
-pytest                                # pruebas (850, cuatro minutos)
+pytest                                # pruebas (853, cuatro minutos)
 pytest --cov=tienda_pos               # con cobertura
 
 python tools/construir.py             # empaquetar PuntoYFamaCaja.exe

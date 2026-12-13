@@ -24,17 +24,18 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QApplication,
     QButtonGroup,
     QCompleter,
     QFrame,
-    QGridLayout,
     QHBoxLayout,
     QHeaderView,
     QLabel,
     QLineEdit,
     QListView,
+    QListWidget,
+    QListWidgetItem,
     QPushButton,
-    QScrollArea,
     QStackedWidget,
     QStyle,
     QStyledItemDelegate,
@@ -163,6 +164,48 @@ class _DelegadoDestello(QStyledItemDelegate):
         sin_seleccion = QStyleOptionViewItem(opcion)
         sin_seleccion.state &= ~QStyle.StateFlag.State_Selected
         super().paint(pintor, sin_seleccion, indice)
+
+
+#: Datos de cada fila de la lista por peso.
+_CODIGO = Qt.ItemDataRole.UserRole
+_PRECIO = Qt.ItemDataRole.UserRole + 1
+
+
+class _DelegadoPorPeso(QStyledItemDelegate):
+    """Una fila de la lista por peso: el nombre a la izquierda y el precio del kilo a la derecha.
+
+    El precio va en el gris del texto secundario: se lee si se busca, pero lo que se elige es el
+    nombre. Un nombre largo se recorta con "…" antes de pisar el precio.
+    """
+
+    def sizeHint(self, opcion, indice):  # noqa: N802 - lo nombra Qt
+        tamano = super().sizeHint(opcion, indice)
+        tamano.setHeight(QFontMetrics(opcion.font).height() + 14)
+        return tamano
+
+    def paint(self, pintor, opcion, indice) -> None:
+        precio = indice.data(_PRECIO) or ""
+        metricas = QFontMetrics(opcion.font)
+        ancho_precio = metricas.horizontalAdvance(precio) + 12
+        nombre = indice.data(Qt.ItemDataRole.DisplayRole) or ""
+
+        fondo = QStyleOptionViewItem(opcion)
+        self.initStyleOption(fondo, indice)
+        fondo.text = ""
+        estilo = opcion.widget.style() if opcion.widget else QApplication.style()
+        estilo.drawControl(QStyle.ControlElement.CE_ItemViewItem, fondo, pintor, opcion.widget)
+
+        caja = opcion.rect.adjusted(10, 0, -10, 0)
+        pintor.save()
+        pintor.setFont(opcion.font)
+        pintor.setPen(QColor(estilos.actual.texto))
+        recortado = metricas.elidedText(
+            nombre, Qt.TextElideMode.ElideRight, max(0, caja.width() - ancho_precio)
+        )
+        pintor.drawText(caja, Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, recortado)
+        pintor.setPen(QColor(estilos.actual.texto_suave))
+        pintor.drawText(caja, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter, precio)
+        pintor.restore()
 
 
 class VentaView(QWidget):
@@ -448,14 +491,36 @@ class VentaView(QWidget):
         self.tarjeta_peso = self._tarjeta_por_peso()
         columna.addWidget(self.tarjeta_peso, stretch=1)
         columna.addStretch(0)
-        columna.addWidget(self._aviso())
-        columna.addWidget(self._tarjeta_cobro())
+        # El aviso flota sobre el final de la lista por peso, justo encima del cobro, sin ocupar
+        # lugar en la columna (fase 31): con su propio lugar, a mitad de venta le quitaba a la
+        # lista todo el hueco cada vez que se escaneaba algo. Ver `_ubicar_aviso`.
+        self._aviso()
+        self.mensaje.setParent(panel)
+        # Deja pasar los clics: si tapa el buscador por peso, tocarlo tiene que llegar al buscador.
+        self.mensaje.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self._tarjeta_de_cobro = self._tarjeta_cobro()
+        columna.addWidget(self._tarjeta_de_cobro)
+        self._columna_derecha = panel
+        panel.installEventFilter(self)
         return panel
+
+    def _ubicar_aviso(self) -> None:
+        """Pone el aviso a todo el ancho de la columna, pegado sobre la tarjeta de cobro."""
+        ancho = self._columna_derecha.width()
+        if self.mensaje.hasHeightForWidth():
+            alto = self.mensaje.heightForWidth(ancho)
+        else:
+            alto = self.mensaje.sizeHint().height()
+        arriba = self._tarjeta_de_cobro.geometry().top() - 14 - alto
+        self.mensaje.setGeometry(0, max(0, arriba), ancho, alto)
+        self.mensaje.raise_()
 
     def _aviso(self) -> QWidget:
         """El mensaje que confirma o rechaza cada escaneo.
 
-        Vive en el hueco de esta columna y no bajo el campo de escaneo, que sería su sitio
+        Desde la fase 31 flota sobre el final de la lista por peso, sin ocupar lugar en la
+        columna (ver `_panel_totales`). Antes vivía en el hueco de esta columna y no bajo el
+        campo de escaneo, que sería su sitio
         natural, por una razón práctica: ahí abajo empujaba el carrito hacia abajo al
         aparecer y lo subía al desvanecerse, de modo que la tabla daba un salto en cada
         producto. Aquí crece hacia arriba contra un espacio que ya estaba vacío, así que ni
@@ -534,128 +599,75 @@ class VentaView(QWidget):
         return tarjeta
 
     def _tarjeta_por_peso(self) -> QWidget:
-        """Accesos rápidos a lo que se vende por peso (fase 31): el buscador, en la columna.
+        """Los productos por peso en lista, en el hueco de la columna derecha (fase 31).
 
-        Lo pidió el cliente: en el programa antiguo tenía "cuadraditos" para el pan y la palta,
-        y quería buscar en ese hueco solo entre los productos por peso. En el hueco cabe el
-        buscador y nada más: con la letra agrandada que usa la tienda, unos cuadrados ahí
-        aplastaban la tarjeta de cobro. Por eso los cuadrados se despliegan al lado, encima del
-        carrito, que siempre tiene espacio (`_lista_peso`). Sin productos por peso, no se ve.
+        Lo pidió el cliente con una foto de ese hueco: buscar ahí solo entre lo que se vende
+        por peso y verlo en lista. Un buscador y, debajo, la lista siempre a la vista, con los
+        más vendidos del mes primero: el pan queda arriba sin buscarlo. Un clic o Enter abre la
+        ventana del peso, igual que escanearlo.
+
+        **Solo usa el espacio que sobra.** La tarjeta no reclama altura (política `Ignored` y
+        sin mínimo): con la letra agrandada de la tienda, una primera versión con cuadrados
+        aplastaba la tarjeta de cobro. Si el hueco se achica, la lista se acorta y se desplaza;
+        si no cabe ni el buscador, la tarjeta se vacía (`_ajustar_por_peso`). Nada de lo que
+        tiene se queda con el foco: el campo de escaneo sigue recibiendo la pistola.
         """
         tarjeta = QFrame()
         tarjeta.setObjectName("tarjeta")
         estilos.aplicar_sombra(tarjeta)
+        tarjeta.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Ignored)
         columna = QVBoxLayout(tarjeta)
+        # Sin esto, el layout le pondría a la tarjeta su propio mínimo y volvería a empujar.
+        columna.setSizeConstraint(QVBoxLayout.SizeConstraint.SetNoConstraint)
         columna.setContentsMargins(14, 12, 14, 12)
-        columna.setSpacing(0)
+        columna.setSpacing(8)
+
         self.campo_peso = QLineEdit()
         self.campo_peso.setObjectName("campoPorPeso")
         self.campo_peso.setPlaceholderText("Por peso: pan, jamón…")
         self.campo_peso.setClearButtonEnabled(True)
         self.campo_peso.textChanged.connect(self._filtrar_por_peso)
-        self.campo_peso.returnPressed.connect(self._agregar_primero_por_peso)
+        self.campo_peso.returnPressed.connect(self._agregar_marcado_por_peso)
         self.campo_peso.installEventFilter(self)
         columna.addWidget(self.campo_peso)
 
-        #: Los productos por peso y su cuadrado, en el orden en que se muestran.
-        self._por_peso: list[tuple[Producto, QPushButton]] = []
-        self._lista_peso = self._construir_lista_peso()
-        tarjeta.hide()
-        return tarjeta
+        self.lista_peso = QListWidget()
+        self.lista_peso.setObjectName("listaPorPeso")
+        self.lista_peso.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.lista_peso.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.lista_peso.setUniformItemSizes(True)
+        self.lista_peso.setItemDelegate(_DelegadoPorPeso(self.lista_peso))
+        self.lista_peso.itemClicked.connect(
+            lambda item: self._elegir_por_peso(item.data(_CODIGO))
+        )
+        self.lista_peso.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Ignored)
+        columna.addWidget(self.lista_peso, stretch=1)
 
-    def _construir_lista_peso(self) -> QFrame:
-        """Los cuadrados: una tarjeta que flota sobre el carrito mientras se busca por peso.
-
-        Es hija de la pantalla y no una ventana: no le roba el foco al buscador, así que se
-        puede seguir escribiendo con ella abierta, y un toque en un cuadrado no saca al cajero
-        de donde estaba.
-        """
-        lista = QFrame(self)
-        lista.setObjectName("listaPorPeso")
-        estilos.aplicar_sombra(lista)
-        columna = QVBoxLayout(lista)
-        columna.setContentsMargins(16, 14, 16, 14)
-        columna.setSpacing(10)
-        columna.addWidget(self._etiqueta_pequena("Por peso"))
-
-        self._desplazable_peso = QScrollArea()
-        self._desplazable_peso.setObjectName("transparente")
-        self._desplazable_peso.setWidgetResizable(True)
-        self._desplazable_peso.setFrameShape(QFrame.Shape.NoFrame)
-        self._desplazable_peso.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        contenido = QWidget()
-        contenido.setObjectName("transparente")
-        self._rejilla_peso = QGridLayout(contenido)
-        self._rejilla_peso.setContentsMargins(0, 0, 0, 0)
-        self._rejilla_peso.setSpacing(8)
-        self._rejilla_peso.setAlignment(Qt.AlignmentFlag.AlignTop)
-        # Tres columnas iguales siempre, aunque el filtro deje un solo cuadrado: si no, ese uno
-        # se estira a todo el ancho y deja de parecer un cuadrado de la lista.
-        for indice in range(3):
-            self._rejilla_peso.setColumnStretch(indice, 1)
-        self._desplazable_peso.setWidget(contenido)
-        columna.addWidget(self._desplazable_peso, stretch=1)
-
-        self.sin_coincidencias_peso = QLabel("Ningún producto por peso coincide.")
+        self.sin_coincidencias_peso = QLabel("Ninguno coincide.")
         self.sin_coincidencias_peso.setObjectName("subtitulo")
         self.sin_coincidencias_peso.hide()
         columna.addWidget(self.sin_coincidencias_peso)
-        lista.hide()
-        return lista
+
+        #: Los productos por peso, en el orden en que se muestran.
+        self._por_peso: list[Producto] = []
+        tarjeta.installEventFilter(self)
+        tarjeta.hide()
+        return tarjeta
 
     def cargar_por_peso(self) -> None:
         """Pide los productos por peso. Se llama al mostrarse la pantalla de venta.
 
-        Si la caja principal no contesta, se quedan los cuadrados que había: la venta sigue
-        pudiendo escanear, y el aviso de "sin conexión" ya lo da el cobro.
+        Si la caja principal no contesta, queda la lista que había: la venta sigue pudiendo
+        escanear, y el aviso de "sin conexión" ya lo da el cobro.
         """
         try:
             productos = self._sesion.productos_por_peso()
         except ErrorDominio as error:
             _logger.warning("No se pudieron cargar los productos por peso: %s", error)
             return
-        for _, boton in self._por_peso:
-            boton.deleteLater()
-        self._por_peso = [(p, self._cuadrado_por_peso(p)) for p in productos]
+        self._por_peso = list(productos)
         self.tarjeta_peso.setVisible(bool(self._por_peso))
-        self._filtrar_por_peso(self.campo_peso.text(), abrir=False)
-
-    def _cuadrado_por_peso(self, producto: Producto) -> QPushButton:
-        boton = QPushButton()
-        boton.setObjectName("accesoPeso")
-        # Sin foco: el buscador sigue escribiendo y la pistola sigue llegando donde debe.
-        boton.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        boton.setCursor(Qt.CursorShape.PointingHandCursor)
-        boton.setToolTip(f"{producto.nombre} · {formatear_clp(producto.precio_clp)} el kilo")
-        boton.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        interior = QVBoxLayout(boton)
-        interior.setContentsMargins(10, 6, 10, 6)
-        interior.setSpacing(0)
-        # El nombre, en hasta dos renglones ("COSTILLAR AGRANEL" no cabe en uno), y el precio
-        # del kilo debajo, en pequeño.
-        nombre = QLabel(producto.nombre)
-        nombre.setObjectName("accesoPesoNombre")
-        nombre.setWordWrap(True)
-        precio = QLabel(f"{formatear_clp(producto.precio_clp)}/kg")
-        precio.setObjectName("accesoPesoPrecio")
-        for etiqueta in (nombre, precio):
-            # El clic es del botón: las etiquetas solo se ven.
-            etiqueta.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-            interior.addWidget(etiqueta)
-        interior.addStretch()
-        # La altura se fija después del layout, que si no la pisa con la suya: dos renglones del
-        # nombre y uno del precio, a la letra que se ve, que crece con el tamaño de F9.
-        letra = QFont(boton.font())
-        letra.setPixelSize(estilos.letra(15))
-        letra.setBold(True)
-        pequena = QFont(boton.font())
-        pequena.setPixelSize(estilos.letra(12))
-        boton.setFixedHeight(
-            QFontMetrics(letra).lineSpacing() * 2 + QFontMetrics(pequena).lineSpacing() + 16
-        )
-        codigo = producto.codigo_barras
-        boton.clicked.connect(lambda _=False, c=codigo: self._elegir_por_peso(c))
-        return boton
+        self._filtrar_por_peso(self.campo_peso.text())
 
     @staticmethod
     def _sin_tildes(texto: str) -> str:
@@ -664,108 +676,102 @@ class VentaView(QWidget):
         descompuesto = unicodedata.normalize("NFKD", texto.casefold())
         return "".join(c for c in descompuesto if not unicodedata.combining(c))
 
-    def _visibles_por_peso(self, texto: str) -> list[tuple[Producto, QPushButton]]:
+    def _visibles_por_peso(self, texto: str) -> list[Producto]:
         """Los que tienen todas las palabras escritas, en cualquier orden y sin tildes."""
         palabras = self._sin_tildes(texto).split()
         return [
-            (producto, boton)
-            for producto, boton in self._por_peso
+            producto
+            for producto in self._por_peso
             if all(palabra in self._sin_tildes(producto.nombre) for palabra in palabras)
         ]
 
-    def _filtrar_por_peso(self, texto: str = "", abrir: bool = True) -> None:
-        while self._rejilla_peso.count():
-            self._rejilla_peso.takeAt(0)
+    def _retirar_aviso(self) -> None:
+        """El aviso del último escaneo, fuera: el cajero ya está buscando por peso, y el aviso
+        flota justo sobre el final de la lista (o sobre el buscador, con la letra grande)."""
+        if self.mensaje.isVisible():
+            self._temporizador_mensaje.stop()
+            self._fundido_mensaje.ocultar()
+
+    def _filtrar_por_peso(self, texto: str = "") -> None:
+        if texto:
+            self._retirar_aviso()
+        self.lista_peso.clear()
         visibles = self._visibles_por_peso(texto)
-        mostrados = {id(boton) for _, boton in visibles}
-        for _, boton in self._por_peso:
-            boton.setVisible(id(boton) in mostrados)
-        for posicion, (_, boton) in enumerate(visibles):
-            self._rejilla_peso.addWidget(boton, posicion // 3, posicion % 3)
-        # Columnas vacías con su ancho: la rejilla no le da espacio a una columna sin nada.
-        ancho = max(120, (self._lista_peso.width() - 32 - 16) // 3)
-        for indice in range(3):
-            self._rejilla_peso.setColumnMinimumWidth(indice, ancho if visibles else 0)
-        self.sin_coincidencias_peso.setVisible(bool(self._por_peso) and not visibles)
-        self._desplazable_peso.setVisible(bool(visibles))
-        if abrir and self.campo_peso.hasFocus():
-            self.abrir_lista_peso()
-        elif self._lista_peso.isVisible():
-            self._ubicar_lista_peso()
+        for producto in visibles:
+            item = QListWidgetItem(producto.nombre)
+            item.setData(_CODIGO, producto.codigo_barras)
+            item.setData(_PRECIO, f"{formatear_clp(producto.precio_clp)}/kg")
+            item.setToolTip(f"{producto.nombre} · {formatear_clp(producto.precio_clp)} el kilo")
+            self.lista_peso.addItem(item)
+        # Al escribir, el primero queda marcado: es el que agrega Enter.
+        if visibles and texto.strip():
+            self.lista_peso.setCurrentRow(0)
+        self._sin_resultados_peso = bool(self._por_peso) and not visibles
+        self._ajustar_por_peso()
 
-    def abrir_lista_peso(self) -> None:
-        if self._por_peso:
-            self._ubicar_lista_peso()
-            self._lista_peso.show()
-            self._lista_peso.raise_()
+    def _ajustar_por_peso(self) -> None:
+        """Muestra lo que quepa en la altura que le tocó a la tarjeta, sin pedir más.
 
-    def cerrar_lista_peso(self) -> None:
-        self._lista_peso.hide()
-
-    def _ubicar_lista_peso(self) -> None:
-        """A la izquierda del buscador, encima del carrito, a la altura del buscador.
-
-        La altura es la de su contenido, sin pasar del borde de abajo del carrito: con muchos
-        productos se desplaza dentro, nunca se sale de la pantalla ni tapa el cobro.
+        La lista necesita al menos un renglón; el buscador, su propia altura. Lo que no cabe
+        se oculta, en vez de dejar que el layout lo monte encima de otra cosa.
         """
-        ancla = self.tarjeta_peso.mapTo(self, self.tarjeta_peso.rect().topLeft())
-        derecha = ancla.x() - 14
-        ancho = min(480, max(260, derecha - 24))
-        arriba = max(ancla.y(), 22)
-        abajo = self.height() - 22
-        filas = (len(self._visibles_por_peso(self.campo_peso.text())) + 2) // 3
-        alto_cuadrado = self._por_peso[0][1].height() if self._por_peso else 60
-        contenido = 14 + 20 + 10 + max(1, filas) * (alto_cuadrado + 8) + 14
-        alto = max(120, min(contenido, abajo - arriba))
-        self._lista_peso.setGeometry(derecha - ancho, arriba, ancho, alto)
+        tarjeta = self.tarjeta_peso
+        margenes = 24
+        alto_campo = self.campo_peso.sizeHint().height()
+        alto_fila = self.lista_peso.sizeHintForRow(0) if self.lista_peso.count() else 28
+        libre = tarjeta.height() - margenes
+        cabe_campo = libre >= alto_campo
+        cabe_lista = libre - alto_campo - 8 >= alto_fila + 4
+        self.campo_peso.setVisible(cabe_campo)
+        sin_resultados = getattr(self, "_sin_resultados_peso", False)
+        self.lista_peso.setVisible(cabe_lista and not sin_resultados)
+        self.sin_coincidencias_peso.setVisible(cabe_lista and sin_resultados)
 
-    def _agregar_primero_por_peso(self) -> None:
-        visibles = self._visibles_por_peso(self.campo_peso.text())
-        if visibles:
-            self._elegir_por_peso(visibles[0][0].codigo_barras)
+    def _agregar_marcado_por_peso(self) -> None:
+        """Enter en el buscador: el marcado, o el primero si no hay ninguno marcado."""
+        if not self.lista_peso.count():
+            return
+        item = self.lista_peso.currentItem() or self.lista_peso.item(0)
+        self._elegir_por_peso(item.data(_CODIGO))
 
     def _elegir_por_peso(self, codigo: str) -> None:
         """Como escanearlo: pide el peso, lo agrega y devuelve el foco al escaneo."""
-        self.cerrar_lista_peso()
         self.campo_peso.blockSignals(True)
         self.campo_peso.clear()
         self.campo_peso.blockSignals(False)
-        self._filtrar_por_peso("", abrir=False)
+        self._filtrar_por_peso("")
         self.agregar_por_codigo(codigo)
 
     def _tecla_en_buscador_peso(self, evento) -> bool:
-        """Escape cierra la lista y vuelve al escaneo; abajo la abre."""
+        """Flechas para recorrer la lista sin soltar el buscador; Escape vuelve al escaneo."""
         if (
             evento.type() == QEvent.Type.ShortcutOverride
             and evento.key() == Qt.Key.Key_Escape
         ):
-            # Mientras se busca por peso, Escape es "cerrar la lista", no el atajo de la ventana.
+            # Mientras se busca por peso, Escape es "volver al escaneo", no el atajo de la ventana.
             evento.accept()
             return True
         if evento.type() == QEvent.Type.FocusIn:
-            self.abrir_lista_peso()
-        elif evento.type() == QEvent.Type.FocusOut:
-            self.cerrar_lista_peso()
-        elif evento.type() == QEvent.Type.KeyPress:
-            if evento.key() == Qt.Key.Key_Escape:
-                self.campo_peso.clear()
-                self.cerrar_lista_peso()
-                self.enfocar_escaneo()
-                return True
-            if evento.key() == Qt.Key.Key_Down:
-                self.abrir_lista_peso()
-                return True
+            self._retirar_aviso()
+        if evento.type() != QEvent.Type.KeyPress:
+            return False
+        if evento.key() == Qt.Key.Key_Escape:
+            self.campo_peso.clear()
+            self.enfocar_escaneo()
+            return True
+        if evento.key() in (Qt.Key.Key_Down, Qt.Key.Key_Up) and self.lista_peso.count():
+            paso = 1 if evento.key() == Qt.Key.Key_Down else -1
+            fila = self.lista_peso.currentRow()
+            fila = 0 if fila < 0 else max(0, min(self.lista_peso.count() - 1, fila + paso))
+            self.lista_peso.setCurrentRow(fila)
+            self.lista_peso.scrollToItem(self.lista_peso.item(fila))
+            return True
         return False
 
     def showEvent(self, evento) -> None:  # noqa: N802 - nombre de Qt
         super().showEvent(evento)
         # Al volver de Productos puede haber uno nuevo, y el orden sigue a lo vendido.
         self.cargar_por_peso()
-
-    def resizeEvent(self, evento) -> None:  # noqa: N802 - nombre de Qt
-        super().resizeEvent(evento)
-        if self._lista_peso.isVisible():
-            self._ubicar_lista_peso()
 
     def _tarjeta_cobro(self) -> QWidget:
         """El total y las cuatro acciones que cierran o deshacen la venta."""
@@ -1269,6 +1275,12 @@ class VentaView(QWidget):
                 return True
         if objeto is getattr(self, "campo_peso", None) and self._tecla_en_buscador_peso(evento):
             return True
+        if objeto is getattr(self, "tarjeta_peso", None) and evento.type() == QEvent.Type.Resize:
+            self._ajustar_por_peso()
+        if objeto is getattr(self, "_columna_derecha", None) and evento.type() == QEvent.Type.Resize:
+            # En el siguiente giro, cuando el layout ya movió la tarjeta de cobro.
+            # Atado a la columna: si la pantalla se destruye antes, Qt lo cancela.
+            QTimer.singleShot(0, objeto, self._ubicar_aviso)
         return super().eventFilter(objeto, evento)
 
     def _atajo_de_carrito(self, evento: QKeyEvent) -> bool:
@@ -1922,6 +1934,7 @@ class VentaView(QWidget):
         # Qt no reevalúa la hoja de estilos al cambiar el objectName; hay que forzarlo.
         self.mensaje.style().unpolish(self.mensaje)
         self.mensaje.style().polish(self.mensaje)
+        self._ubicar_aviso()
         self._fundido_mensaje.mostrar()
         # La cuenta atrás se reinicia, no se acumula. Antes cada aviso programaba un
         # temporizador nuevo sin cancelar el anterior, así que escanear un producto a los

@@ -118,17 +118,24 @@ class TestPantalla:
             vista, "pedir_gramos", lambda nombre, *a, **k: pedidos.append(nombre) or (250, None)
         )
         vista.pedidos = pedidos
+        ventana.resize(1366, 768)
+        ventana.show()
         ventana.mostrar_venta()
         vista.cargar_por_peso()
         return vista
 
     @staticmethod
-    def _nombres_visibles(vista) -> list[str]:
-        return [p.nombre for p, boton in vista._por_peso if not boton.isHidden()]
+    def _filas(vista) -> list[str]:
+        return [vista.lista_peso.item(i).text() for i in range(vista.lista_peso.count())]
 
-    def test_con_productos_por_peso_se_ve_el_buscador(self, vista) -> None:
+    def test_la_lista_se_ve_en_el_hueco_con_el_precio_del_kilo(self, vista) -> None:
+        from tienda_pos.ui.venta_view import _PRECIO
+
         assert not vista.tarjeta_peso.isHidden()
-        assert {"Jamón pierna", "Pan batido"} <= set(self._nombres_visibles(vista))
+        assert {"Jamón pierna", "Pan batido"} <= set(self._filas(vista))
+        jamon = next(vista.lista_peso.item(i) for i in range(vista.lista_peso.count())
+                     if vista.lista_peso.item(i).text() == "Jamón pierna")
+        assert jamon.data(_PRECIO) == "$7.990/kg"
 
     def test_sin_productos_por_peso_no_se_ve(self, vista, monkeypatch) -> None:
         monkeypatch.setattr(vista._sesion, "productos_por_peso", lambda: [])
@@ -137,62 +144,87 @@ class TestPantalla:
 
     def test_filtra_sin_tildes_ni_mayusculas(self, vista) -> None:
         vista.campo_peso.setText("JAMON")
-        assert self._nombres_visibles(vista) == ["Jamón pierna"]
+        assert self._filas(vista) == ["Jamón pierna"]
 
     def test_varias_palabras_en_cualquier_orden(self, vista) -> None:
         vista.campo_peso.setText("pierna jam")
-        assert self._nombres_visibles(vista) == ["Jamón pierna"]
+        assert self._filas(vista) == ["Jamón pierna"]
 
     def test_si_nada_coincide_lo_dice(self, vista) -> None:
         vista.campo_peso.setText("zzz")
-        assert self._nombres_visibles(vista) == []
+        assert self._filas(vista) == []
+        assert vista.lista_peso.isHidden()
         assert not vista.sin_coincidencias_peso.isHidden()
 
-    def test_un_toque_en_un_cuadrado_lo_pesa_y_lo_agrega(self, vista) -> None:
+    def test_un_clic_en_una_fila_lo_pesa_y_lo_agrega(self, vista) -> None:
         vista.campo_peso.setText("pan")
-        vista.abrir_lista_peso()
-        boton = next(b for p, b in vista._por_peso if p.nombre == "Pan batido")
-        boton.click()
+        vista.lista_peso.itemClicked.emit(vista.lista_peso.item(0))
         assert vista.pedidos == ["Pan batido"]
         assert [linea.nombre for linea in vista.carrito.lineas] == ["Pan batido"]
         assert vista.campo_peso.text() == ""
-        assert vista._lista_peso.isHidden()
 
-    def test_enter_agrega_el_primero_que_coincide(self, vista) -> None:
+    def test_enter_agrega_el_marcado(self, vista) -> None:
         vista.campo_peso.setText("jamon")
+        assert vista.lista_peso.currentRow() == 0
         vista.campo_peso.returnPressed.emit()
         assert vista.pedidos == ["Jamón pierna"]
 
-    def test_escape_cierra_y_vuelve_al_escaneo(self, vista) -> None:
+    def test_las_flechas_recorren_la_lista_sin_soltar_el_buscador(self, vista) -> None:
         from PySide6.QtCore import Qt
         from PySide6.QtTest import QTest
 
         vista.campo_peso.setFocus()
-        vista.abrir_lista_peso()
+        QTest.keyClick(vista.campo_peso, Qt.Key.Key_Down)
+        QTest.keyClick(vista.campo_peso, Qt.Key.Key_Down)
+        assert vista.lista_peso.currentRow() == 1
+        segundo = vista.lista_peso.item(1).text()
+        QTest.keyClick(vista.campo_peso, Qt.Key.Key_Return)
+        assert vista.pedidos == [segundo]
+
+    def test_escape_limpia_y_vuelve_al_escaneo(self, vista) -> None:
+        from PySide6.QtCore import Qt
+        from PySide6.QtTest import QTest
+
+        vista.campo_peso.setFocus()
         vista.campo_peso.setText("pan")
         QTest.keyClick(vista.campo_peso, Qt.Key.Key_Escape)
-        assert vista._lista_peso.isHidden()
         assert vista.campo_peso.text() == ""
 
-    def test_los_cuadrados_no_le_quitan_el_foco_a_la_pistola(self, vista) -> None:
+    def test_la_lista_no_le_quita_el_foco_a_la_pistola(self, vista) -> None:
         from PySide6.QtCore import Qt
 
-        assert all(b.focusPolicy() == Qt.FocusPolicy.NoFocus for _, b in vista._por_peso)
+        assert vista.lista_peso.focusPolicy() == Qt.FocusPolicy.NoFocus
 
-    def test_la_lista_no_tapa_la_columna_del_cobro(self, vista) -> None:
-        vista.abrir_lista_peso()
-        lista = vista._lista_peso.geometry()
-        columna = vista.tarjeta_peso.mapTo(vista, vista.tarjeta_peso.rect().topLeft())
-        assert lista.right() < columna.x()
+    def test_buscar_por_peso_retira_el_aviso_del_escaneo(self, vista) -> None:
+        from tienda_pos.db.seed import codigo_demo
 
-    def test_si_la_principal_no_contesta_se_quedan_los_que_habia(self, vista, monkeypatch) -> None:
+        vista.agregar_por_codigo(codigo_demo(0))
+        assert vista.mensaje.isVisible()
+        vista.campo_peso.setText("pan")
+        assert vista.mensaje.isHidden() or vista.mensaje.graphicsEffect() is not None
+
+    def test_nunca_aplasta_la_tarjeta_de_cobro(self, vista) -> None:
+        # Muchos productos en el carrito y el aviso a la vista: la tarjeta de cobro conserva
+        # su alto, y la lista se conforma con lo que sobra.
+        from tienda_pos.db.seed import codigo_demo
+
+        vista.agregar_por_codigo(codigo_demo(0))
+        cobro = vista._tarjeta_de_cobro
+        assert cobro.height() >= cobro.minimumSizeHint().height()
+
+    def test_sin_espacio_la_lista_se_oculta_en_vez_de_encimarse(self, vista) -> None:
+        vista.tarjeta_peso.resize(vista.tarjeta_peso.width(), 40)
+        vista._ajustar_por_peso()
+        assert vista.lista_peso.isHidden()
+
+    def test_si_la_principal_no_contesta_queda_la_lista_que_habia(self, vista, monkeypatch) -> None:
         from tienda_pos.red.cliente import ServidorNoDisponible
 
-        antes = self._nombres_visibles(vista)
+        antes = self._filas(vista)
 
         def sin_red():
             raise ServidorNoDisponible("timed out")
 
         monkeypatch.setattr(vista._sesion, "productos_por_peso", sin_red)
         vista.cargar_por_peso()
-        assert self._nombres_visibles(vista) == antes
+        assert self._filas(vista) == antes

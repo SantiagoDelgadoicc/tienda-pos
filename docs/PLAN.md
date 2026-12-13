@@ -413,7 +413,7 @@ Boleta electrónica, impresoras y cajón de dinero **quedan fuera**: es otro pro
 
 **Dónde está todo:** rama `diseño`. `main` tiene hasta la fase 27 (PR #14, fusionado el
 2026-10-13); **las fases 28, 29 y 31 están en `diseño`, sin subir a GitHub**; la 30 se construyó
-y se retiró. **850 pruebas en verde.** Esquema de la base en la **versión 8**, protocolo entre
+y se retiró. **853 pruebas en verde.** Esquema de la base en la **versión 8**, protocolo entre
 cajas en la **12** (fases 29 y 31).
 
 **Cotizado el 2026-12-12:** $250.000 por las fases 25, 26, 27 y 31, con la instalación, en dos
@@ -1027,36 +1027,40 @@ existe" sin saber de qué producto se trata.
 
 ---
 
-## Fase 31 — Accesos rápidos a lo que se vende por peso ✅ en código
+## Fase 31 — La lista de los productos por peso, en la venta ✅ en código
 
 *2026-12-12.* Pedido por el cliente, con una foto de la pantalla de venta marcando el hueco de la
-columna derecha: buscar ahí solo entre los productos por peso, y "cuadraditos" de acceso rápido
-como en su programa antiguo (el pan, la palta). Sin foto, por decisión de Santiago.
+columna derecha: buscar ahí solo entre los productos por peso y verlos en lista. También pidió
+"cuadraditos" de acceso rápido, como en su programa antiguo.
 
-- [x] **En el hueco, el buscador "Por peso: pan, jamón…"**. Con la letra agrandada que usa la
-      tienda no cabía nada más: una primera versión con los cuadrados en ese hueco **aplastaba
-      la tarjeta de cobro** (visto en la captura, corregido antes de seguir)
-- [x] **Al tocar el buscador, o al escribir, se despliegan los cuadrados encima del carrito**: tres
-      columnas, nombre en hasta dos renglones y precio del kilo; se desplaza si son muchos, sin
-      salirse de la pantalla ni tapar el cobro
+- [x] **En el hueco: un buscador "Por peso" y, debajo, la lista** de los productos por peso, cada
+      fila con el nombre y el precio del kilo, los más vendidos del mes primero
 - [x] Filtra sin tildes ni mayúsculas, con varias palabras en cualquier orden ("jamon" encuentra
-      "Jamón pierna"). Enter agrega el primero; un toque agrega ese; Escape cierra y vuelve al
-      escaneo. Agregar es lo mismo que escanearlo: abre la ventana del peso
-- [x] **Los más vendidos del último mes primero**, así el pan queda adelante sin configurar nada
-- [x] Ni el buscador abierto ni los cuadrados le quitan el foco a la pistola
-- [x] La lista se pide con una consulta propia (`productos_por_peso`), no con el catálogo
-      entero: en la caja 2 cruza la red. Va en el **protocolo 12**, que todavía no se instala
-- [x] Se recarga al volver a la pantalla de venta; si la principal no contesta, quedan los de antes
-- [x] Pruebas: `test_accesos_por_peso.py` (16), con la caja 2 contra un servidor de verdad
+      "Jamón pierna"). Un clic en una fila, o Enter, la agrega: es lo mismo que escanearla, abre
+      la ventana del peso. ↑↓ recorren la lista sin soltar el buscador; Escape vuelve al escaneo
+- [x] **Solo usa el espacio que sobra**: la tarjeta no reclama altura. Si el hueco se achica, la
+      lista se acorta y se desplaza; si no cabe, se oculta antes que encimarse
+- [x] **El aviso de cada escaneo flota** sobre el final de la lista, sin ocupar lugar: con lugar
+      propio, a mitad de venta le quitaba a la lista todo el hueco. Deja pasar los clics, y se
+      retira al tocar el buscador o escribir en él
+- [x] Ni el buscador ni la lista le quitan el foco a la pistola
+- [x] La lista se pide con una consulta propia (`productos_por_peso`), no con el catálogo entero:
+      en la caja 2 cruza la red. Va en el **protocolo 12**, que todavía no se instala
+- [x] Se recarga al volver a la pantalla de venta; si la principal no contesta, queda la de antes
+- [x] **Arreglado de paso:** con la letra "muy grande", el botón "Efectivo" se cortaba
+      ("Efectivc"; se ve en la foto del cliente). El selector de medio ya no crece con la letra,
+      como los demás controles que se usan de cerca
+- [x] Pruebas: `test_accesos_por_peso.py` (19), con la caja 2 contra un servidor de verdad
 - [ ] Instalar con la fase 29 (protocolo 12: los dos PC el mismo día)
 
-- [x] **Arreglado de paso:** con la letra "muy grande", el botón "Efectivo" se cortaba
-      ("Efectivc"; ya pasaba antes y se ve en la foto del cliente). El selector de medio ya no
-      crece con la letra, como los demás controles que se usan de cerca
+**Lo que se probó y se descartó (Santiago, 2026-12-12):** primero, cuadrados en el hueco, que con
+la letra agrandada de la tienda aplastaban la tarjeta de cobro; después, cuadrados desplegados
+encima del carrito, que a Santiago no le gustaron. **Los accesos rápidos se omiten:** la lista,
+con los más vendidos primero, ya cumple ese papel.
 
-**Criterio de aceptación:** en la tienda, con su letra, el cajero toca "Por peso", escribe "pan"
-o toca el cuadrado del pan, escribe los gramos y el pan queda en el carrito, sin que la tarjeta de
-cobro cambie de lugar.
+**Criterio de aceptación:** en la tienda, con su letra y a mitad de venta, el cajero escribe "pan"
+en "Por peso" o hace clic en la fila del pan, escribe los gramos y el pan queda en el carrito, sin
+que la tarjeta de cobro cambie de lugar.
 
 ---
 

@@ -150,6 +150,10 @@ Pedido el 2026-10-12 (fase 27, D-037 punto 10):
   calcule los gramos, manteniendo lo de escribir los gramos. **Se cobra el monto justo**; la
   fracción de gramo no importa (Santiago, tras probarlo). Protocolo a la **versión 11**.
 
+Pedido el 2026-10-24 y **retirado el 2026-12-12**: redondear el efectivo (D-043). Se construyó
+a la decena, según la Ley 20.956 (fase 30), y Santiago decidió no hacer ningún redondeo: se
+deshizo con un `git revert`. **El efectivo se cobra exacto.**
+
 ### 3.2 Decidido por Santiago (dueño del proyecto)
 
 - Alcance: POS con venta e inventario mínimo, no solo consulta de precios.

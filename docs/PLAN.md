@@ -1022,6 +1022,14 @@ existe" sin saber de qué producto se trata.
 
 ---
 
+## Fase 30 — Redondear el efectivo · **retirada** (D-043)
+
+*Construida el 2026-10-24, retirada el 2026-12-12 sin instalarse.* Cobraba el efectivo a la
+decena según la Ley 20.956. Santiago decidió no hacer ningún redondeo: se deshizo con `git
+revert`. El efectivo se cobra exacto, como siempre.
+
+---
+
 ## Decisiones pendientes
 
 Resueltas en esta etapa: **instalador** → D-020 · **segunda caja** → D-015 · **trazabilidad de

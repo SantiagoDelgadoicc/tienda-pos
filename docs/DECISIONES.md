@@ -1554,3 +1554,13 @@ inventados (un "lays" desde septiembre; casi seguro un Raid).
 escanear o al cargar.
 
 **Consecuencias.** Protocolo 12 (los dos PC el mismo día). Sin cambio de base.
+
+---
+
+## D-043 — Redondear el efectivo a la decena · **retirada**
+
+*2026-10-24, retirada el 2026-12-12.* El cliente pidió redondear lo que se paga en efectivo,
+porque ya no circulan monedas de $1 y $5. Se construyó como la Ley 20.956 (fase 30: de 1 a 5 abajo,
+de 6 a 9 arriba, sobre el total y solo en efectivo). Después el cliente habló de redondear también
+a $50 o $100, que por arriba sería cobrar de más. **Santiago decidió no hacer ningún redondeo**, y
+la fase 30 se deshizo con `git revert` antes de instalarse. El efectivo se cobra exacto.

@@ -164,6 +164,47 @@ def _buscar_por_nombre(sesion: SesionLocal, a: dict[str, Any]) -> list[dict[str,
     return [protocolo.de_producto(p) for p in sesion.buscar_por_nombre(a["texto"])]
 
 
+def _listar_categorias(sesion: SesionLocal, a: dict[str, Any]) -> list[dict[str, Any]]:
+    return [protocolo.de_categoria(c) for c in sesion.listar_categorias()]
+
+
+def _crear_categoria(sesion: SesionLocal, a: dict[str, Any]) -> dict[str, Any]:
+    return protocolo.de_categoria(sesion.crear_categoria(_usuario(a), a["nombre"]))
+
+
+def _renombrar_categoria(sesion: SesionLocal, a: dict[str, Any]) -> None:
+    sesion.renombrar_categoria(_usuario(a), a["categoria_id"], a["nombre"])
+    return None
+
+
+def _eliminar_categoria(sesion: SesionLocal, a: dict[str, Any]) -> None:
+    sesion.eliminar_categoria(_usuario(a), a["categoria_id"])
+    return None
+
+
+def _asignar_categoria(sesion: SesionLocal, a: dict[str, Any]) -> None:
+    sesion.asignar_categoria(_usuario(a), list(a.get("producto_ids") or []), a.get("categoria_id"))
+    return None
+
+
+def _stock_minimo(sesion: SesionLocal, a: dict[str, Any]) -> int:
+    return sesion.stock_minimo()
+
+
+def _fijar_stock_minimo(sesion: SesionLocal, a: dict[str, Any]) -> None:
+    sesion.fijar_stock_minimo(_usuario(a), a.get("minimo"))
+    return None
+
+
+def _fijar_stock_minimo_de(sesion: SesionLocal, a: dict[str, Any]) -> None:
+    sesion.fijar_stock_minimo_de(_usuario(a), list(a.get("producto_ids") or []), a.get("minimo"))
+    return None
+
+
+def _productos_para_reponer(sesion: SesionLocal, a: dict[str, Any]) -> list[dict[str, Any]]:
+    return [protocolo.de_producto(p) for p in sesion.productos_para_reponer()]
+
+
 def _productos_por_peso(sesion: SesionLocal, a: dict[str, Any]) -> list[dict[str, Any]]:
     return [protocolo.de_producto(p) for p in sesion.productos_por_peso()]
 
@@ -336,6 +377,15 @@ _OPERACIONES = {
     "consultar_por_codigo": _consultar_por_codigo,
     "buscar_por_nombre": _buscar_por_nombre,
     "productos_por_peso": _productos_por_peso,
+    "listar_categorias": _listar_categorias,
+    "crear_categoria": _crear_categoria,
+    "renombrar_categoria": _renombrar_categoria,
+    "eliminar_categoria": _eliminar_categoria,
+    "asignar_categoria": _asignar_categoria,
+    "stock_minimo": _stock_minimo,
+    "fijar_stock_minimo": _fijar_stock_minimo,
+    "productos_para_reponer": _productos_para_reponer,
+    "fijar_stock_minimo_de": _fijar_stock_minimo_de,
     "listar_productos": _listar_productos,
     "crear_producto": _crear_producto,
     "actualizar_producto": _actualizar_producto,

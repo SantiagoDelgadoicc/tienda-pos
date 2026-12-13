@@ -14,7 +14,7 @@ from ..domain.models import Producto
 
 _COLUMNAS = (
     "id, codigo_barras, nombre, precio_clp, stock, activo, creado_en, actualizado_en, por_peso, "
-    "es_cigarro"
+    "es_cigarro, categoria_id, stock_minimo"
 )
 
 
@@ -30,6 +30,8 @@ def _a_producto(fila: sqlite3.Row) -> Producto:
         actualizado_en=fila["actualizado_en"],
         por_peso=bool(fila["por_peso"]),
         es_cigarro=bool(fila["es_cigarro"]),
+        categoria_id=fila["categoria_id"],
+        stock_minimo=fila["stock_minimo"],
     )
 
 
@@ -87,6 +89,47 @@ def por_peso_mas_vendidos(conexion: sqlite3.Connection, desde: str) -> list[Prod
         "WHERE activo = 1 AND por_peso = 1 "
         "ORDER BY COALESCE(vendidos.veces, 0) DESC, nombre COLLATE NOCASE",
         (desde,),
+    ).fetchall()
+    return [_a_producto(f) for f in filas]
+
+
+def asignar_categoria(
+    conexion: sqlite3.Connection, producto_ids: list[int], categoria_id: int | None
+) -> None:
+    """Pone esa categoría (o ninguna) a esos productos. Debe ir dentro de una transacción."""
+    conexion.executemany(
+        "UPDATE producto SET categoria_id = ?, actualizado_en = datetime('now', 'localtime') "
+        "WHERE id = ?",
+        [(categoria_id, producto_id) for producto_id in producto_ids],
+    )
+
+
+def fijar_stock_minimo(
+    conexion: sqlite3.Connection, producto_ids: list[int], minimo: int | None
+) -> None:
+    """El mínimo propio de esos productos; None vuelve al general. Dentro de una transacción."""
+    conexion.executemany(
+        "UPDATE producto SET stock_minimo = ?, actualizado_en = datetime('now', 'localtime') "
+        "WHERE id = ?",
+        [(minimo, producto_id) for producto_id in producto_ids],
+    )
+
+
+def para_reponer(conexion: sqlite3.Connection, minimo: int) -> list[Producto]:
+    """Los productos activos por unidad con su mínimo o menos en stock (fase 32).
+
+    Cada uno con el suyo; los que no tienen, con `minimo`, el general.
+
+    Los por peso no entran: su stock son gramos que nadie pesa al recibir (D-037), y no avisa de
+    nada. Ordenados por categoría, los sin categoría al final, y por nombre.
+    """
+    filas = conexion.execute(
+        f"SELECT {_COLUMNAS} FROM producto "
+        "WHERE activo = 1 AND por_peso = 0 AND stock <= COALESCE(stock_minimo, ?) "
+        "ORDER BY categoria_id IS NULL, "
+        "(SELECT nombre FROM categoria WHERE categoria.id = producto.categoria_id) COLLATE NOCASE, "
+        "nombre COLLATE NOCASE",
+        (minimo,),
     ).fetchall()
     return [_a_producto(f) for f in filas]
 

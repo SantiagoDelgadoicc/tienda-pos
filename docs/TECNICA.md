@@ -34,7 +34,7 @@ python main.py
 pytest
 ```
 
-853 pruebas, unos cuatro minutos. No necesitan pantalla: las de interfaz usan la plataforma
+898 pruebas, unos cuatro minutos. No necesitan pantalla: las de interfaz usan la plataforma
 `offscreen` de Qt, que `tests/conftest.py` activa automáticamente.
 
 ```bash

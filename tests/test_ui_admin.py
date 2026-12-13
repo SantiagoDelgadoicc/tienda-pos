@@ -303,8 +303,8 @@ class TestPantallaDeProductos:
 
         real = productos_view.DialogoProducto
 
-        def formulario(padre, producto):
-            dialogo = real(padre, producto)
+        def formulario(padre, producto, **kwargs):
+            dialogo = real(padre, producto, **kwargs)
             dialogo.campo_precio.setText("2490")
             dialogo.exec = lambda: True
             return dialogo

@@ -18,6 +18,7 @@ from .. import config
 from ..db.migrations import VERSION_ESQUEMA
 from ..domain.errors import ErrorDominio
 from ..domain.models import (
+    Categoria,
     CierreCaja,
     CodigoNoEncontrado,
     MedioPago,
@@ -169,6 +170,57 @@ class SesionRemota(Sesion):
 
     def productos_por_peso(self) -> list[Producto]:
         return [protocolo.a_producto(d) for d in self._llamar("productos_por_peso")]
+
+    # ------------------------------------------------------------------ categorías (fase 32)
+
+    def listar_categorias(self) -> list[Categoria]:
+        return [protocolo.a_categoria(d) for d in self._llamar("listar_categorias")]
+
+    def crear_categoria(self, usuario: Usuario | None, nombre: str) -> Categoria:
+        datos = self._llamar(
+            "crear_categoria", {"usuario": self._admin(usuario), "nombre": nombre}
+        )
+        return protocolo.a_categoria(datos)
+
+    def renombrar_categoria(self, usuario: Usuario | None, categoria_id: int, nombre: str) -> None:
+        self._llamar(
+            "renombrar_categoria",
+            {"usuario": self._admin(usuario), "categoria_id": categoria_id, "nombre": nombre},
+        )
+
+    def eliminar_categoria(self, usuario: Usuario | None, categoria_id: int) -> None:
+        self._llamar(
+            "eliminar_categoria", {"usuario": self._admin(usuario), "categoria_id": categoria_id}
+        )
+
+    def asignar_categoria(
+        self, usuario: Usuario | None, producto_ids: list[int], categoria_id: int | None
+    ) -> None:
+        self._llamar(
+            "asignar_categoria",
+            {
+                "usuario": self._admin(usuario),
+                "producto_ids": list(producto_ids),
+                "categoria_id": categoria_id,
+            },
+        )
+
+    def stock_minimo(self) -> int:
+        return self._llamar("stock_minimo")
+
+    def fijar_stock_minimo(self, usuario: Usuario | None, minimo: int) -> None:
+        self._llamar("fijar_stock_minimo", {"usuario": self._admin(usuario), "minimo": minimo})
+
+    def productos_para_reponer(self) -> list[Producto]:
+        return [protocolo.a_producto(d) for d in self._llamar("productos_para_reponer")]
+
+    def fijar_stock_minimo_de(
+        self, usuario: Usuario | None, producto_ids: list[int], minimo: int | None
+    ) -> None:
+        self._llamar(
+            "fijar_stock_minimo_de",
+            {"usuario": self._admin(usuario), "producto_ids": list(producto_ids), "minimo": minimo},
+        )
 
     def listar_productos(self, incluir_inactivos: bool = False) -> list[Producto]:
         datos = self._llamar("listar_productos", {"incluir_inactivos": incluir_inactivos})

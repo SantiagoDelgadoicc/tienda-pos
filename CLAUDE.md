@@ -150,6 +150,14 @@ Pedido el 2026-10-12 (fase 27, D-037 punto 10):
   calcule los gramos, manteniendo lo de escribir los gramos. **Se cobra el monto justo**; la
   fracción de gramo no importa (Santiago, tras probarlo). Protocolo a la **versión 11**.
 
+Pedido el 2026-12-12 (fase 32, D-044), el mismo día:
+
+- **Un documento con los productos que tienen poco stock o no tienen**, cuánto queda de cada uno
+  y **sus proveedores**. **Un campo de stock mínimo en la ficha de cada producto** (lo dijo el
+  cliente); que el vacío use uno general, y el PDF para imprimir, lo decidió Santiago. **Los
+  proveedores quedaron por decidir** (ver "Decisiones pendientes" en `PLAN.md`).
+- **Una categoría en los productos.** Reabre la "familia" retirada el 2026-09-14 (ver 3.3).
+
 Pedido el 2026-12-12 (fase 31), con una foto de la pantalla de venta:
 
 - **En el hueco de la columna derecha, buscar solo entre los productos por peso** ("que sea lo
@@ -260,7 +268,9 @@ categoría por accidente, así que va aparte y explícito:
 
 **Retirado el 2026-09-13:** "un solo local y una sola caja". El cliente lo desmintió.
 
-**Retirado el 2026-09-14:** la **familia** y el **precio de compra** del producto. El 2026-09-13 el
+**Retirado el 2026-09-14:** la **familia** y el **precio de compra** del producto. *(La
+familia volvió el 2026-12-12 como "categoría", pedida por el cliente: fase 32, D-044. El precio de
+compra sigue retirado.)* El 2026-09-13 el
 cliente contó que su sistema anterior guardaba cantidad, precio de compra, precio de venta y
 familia, y de ahí salieron D-016 y D-017. El 2026-09-14 comunicó que esos dos atributos no le
 interesan. Ambas decisiones quedan **retiradas**, y con ellas las preguntas G6 y G7 y **todo informe
@@ -334,7 +344,7 @@ src/tienda_pos/
     movimiento.py         duraciones, curvas y animaciones compartidas
   utils/                  dinero, códigos de barras, lector, sonido, registro
 tools/                    construir, icono, capturas, acceso directo
-tests/                    853 pruebas
+tests/                    898 pruebas
 ```
 
 **Regla dura: `services/` y `domain/` no importan nada de Qt.** Así la lógica de negocio se
@@ -371,7 +381,7 @@ python main.py                        # ejecutar
 python main.py --verificar            # arrancar sin interfaz y comprobar que todo va bien
 python main.py --demo                 # con el catálogo y los usuarios de ejemplo, en una base vacía
 python main.py --reiniciar-admin      # recuperar un administrador; solo en el PC de la base
-pytest                                # pruebas (853, cuatro minutos)
+pytest                                # pruebas (898, cuatro minutos)
 pytest --cov=tienda_pos               # con cobertura
 
 python tools/construir.py             # empaquetar PuntoYFamaCaja.exe

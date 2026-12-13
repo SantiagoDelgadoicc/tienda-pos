@@ -234,7 +234,7 @@ class TestMigracion:
         )
         antigua.commit()
 
-        assert aplicar_migraciones(antigua) == VERSION_ESQUEMA == 8
+        assert aplicar_migraciones(antigua) == VERSION_ESQUEMA  # 8 o posterior (fase 32: 9)
         producto = repo_productos.obtener_por_codigo(antigua, "7801")
         assert (producto.es_cigarro, producto.stock, producto.precio_clp) == (False, 3, 5200)
         (venta,) = antigua.execute("SELECT * FROM venta").fetchall()

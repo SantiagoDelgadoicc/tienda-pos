@@ -25,6 +25,7 @@ from datetime import date
 from typing import Any, TypeVar
 
 from ..domain.models import (
+    Categoria,
     CierreCaja,
     CodigoNoEncontrado,
     MedioPago,
@@ -80,6 +81,35 @@ class Sesion(ABC):
 
     @abstractmethod
     def productos_por_peso(self) -> list[Producto]: ...
+
+    @abstractmethod
+    def listar_categorias(self) -> list[Categoria]: ...
+
+    @abstractmethod
+    def crear_categoria(self, usuario: Usuario | None, nombre: str) -> Categoria: ...
+
+    @abstractmethod
+    def renombrar_categoria(self, usuario: Usuario | None, categoria_id: int, nombre: str) -> None: ...
+
+    @abstractmethod
+    def eliminar_categoria(self, usuario: Usuario | None, categoria_id: int) -> None: ...
+
+    @abstractmethod
+    def asignar_categoria(self, usuario: Usuario | None, producto_ids: list[int], categoria_id: int | None) -> None: ...
+
+    @abstractmethod
+    def stock_minimo(self) -> int: ...
+
+    @abstractmethod
+    def fijar_stock_minimo(self, usuario: Usuario | None, minimo: int) -> None: ...
+
+    @abstractmethod
+    def productos_para_reponer(self) -> list[Producto]: ...
+
+    @abstractmethod
+    def fijar_stock_minimo_de(
+        self, usuario: Usuario | None, producto_ids: list[int], minimo: int | None
+    ) -> None: ...
 
     @abstractmethod
     def crear_producto(
@@ -294,6 +324,44 @@ class SesionLocal(Sesion):
     @_serializado
     def productos_por_peso(self) -> list[Producto]:
         return catalogo.productos_por_peso(self._conexion)
+
+    @_serializado
+    def listar_categorias(self) -> list[Categoria]:
+        return catalogo.listar_categorias(self._conexion)
+
+    @_serializado
+    def crear_categoria(self, usuario: Usuario | None, nombre: str) -> Categoria:
+        return catalogo.crear_categoria(self._conexion, usuario, nombre)
+
+    @_serializado
+    def renombrar_categoria(self, usuario: Usuario | None, categoria_id: int, nombre: str) -> None:
+        return catalogo.renombrar_categoria(self._conexion, usuario, categoria_id, nombre)
+
+    @_serializado
+    def eliminar_categoria(self, usuario: Usuario | None, categoria_id: int) -> None:
+        return catalogo.eliminar_categoria(self._conexion, usuario, categoria_id)
+
+    @_serializado
+    def asignar_categoria(self, usuario: Usuario | None, producto_ids: list[int], categoria_id: int | None) -> None:
+        return catalogo.asignar_categoria(self._conexion, usuario, producto_ids, categoria_id)
+
+    @_serializado
+    def stock_minimo(self) -> int:
+        return catalogo.stock_minimo(self._conexion)
+
+    @_serializado
+    def fijar_stock_minimo(self, usuario: Usuario | None, minimo: int) -> None:
+        return catalogo.fijar_stock_minimo(self._conexion, usuario, minimo)
+
+    @_serializado
+    def productos_para_reponer(self) -> list[Producto]:
+        return catalogo.productos_para_reponer(self._conexion)
+
+    @_serializado
+    def fijar_stock_minimo_de(
+        self, usuario: Usuario | None, producto_ids: list[int], minimo: int | None
+    ) -> None:
+        return catalogo.fijar_stock_minimo_de(self._conexion, usuario, producto_ids, minimo)
 
     @_serializado
     def crear_producto(

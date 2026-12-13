@@ -66,6 +66,21 @@ class Producto:
     #: Es una cajetilla de cigarros (fase 26, D-040): pagada con débito o crédito, lleva un
     #: recargo fijo por unidad. Nunca a la vez que `por_peso`.
     es_cigarro: bool = False
+    #: La categoría ("Bebidas", "Fiambres"...), si tiene (fase 32). None: sin categoría.
+    categoria_id: int | None = None
+    #: Con cuántas unidades o menos sale en el informe de reposición (fase 32). None: el mínimo
+    #: general del catálogo.
+    stock_minimo: int | None = None
+
+
+@dataclass(slots=True)
+class Categoria:
+    """Una categoría de productos (fase 32). Las crea y les cambia el nombre cualquier empleado."""
+
+    nombre: str
+    id: int | None = None
+    #: Cuántos productos activos la tienen. Solo informativo: lo llena el listado.
+    productos: int = 0
 
 
 @dataclass(slots=True)

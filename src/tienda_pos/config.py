@@ -78,6 +78,14 @@ RECARGO_CIGARRO_MAXIMO_CLP = 10_000
 #: interno de cada tienda, así que no choca con ningún código de fábrica.
 PREFIJO_CODIGO_INTERNO = "2"
 
+#: Desde cuántas unidades un producto entra en el informe de reposición, mientras el dueño no
+#: fije otro número (fase 32). Uno solo para todo el catálogo, por decisión de Santiago.
+STOCK_MINIMO_DEFECTO = 5
+#: Tope defensivo del mínimo: contra un cero de más al teclearlo.
+STOCK_MINIMO_MAXIMO = 100_000
+#: Largo máximo del nombre de una categoría (fase 32).
+CATEGORIA_LARGO_MAX = 40
+
 # --------------------------------------------------------------------------- red (D-015)
 
 #: Puerto en el que escucha el servidor. Por encima de 1024 para no necesitar privilegios, y

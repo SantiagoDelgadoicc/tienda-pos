@@ -17,7 +17,8 @@ from ..domain.errors import (
     ProductoDuplicado,
     ProductoNoEncontrado,
 )
-from ..domain.models import Producto, Usuario
+from ..domain.models import Categoria, Producto, Usuario
+from ..repositories import categorias as repo_categorias
 from ..repositories import codigos as repo_codigos
 from ..repositories import productos as repo_productos
 from ..utils import codigo_barras as cb
@@ -77,6 +78,147 @@ def buscar_por_nombre(conexion: sqlite3.Connection, texto: str) -> list[Producto
     if len(texto) < 2:
         return []
     return repo_productos.buscar_por_nombre(conexion, texto)
+
+
+# --------------------------------------------------------------------------- categorías
+#: Dónde se guarda el mínimo de stock del informe de reposición (fase 32). En la base, como el
+#: recargo: tiene que ser el mismo en las dos cajas.
+CLAVE_STOCK_MINIMO = "stock_minimo_reposicion"
+
+
+def listar_categorias(conexion: sqlite3.Connection) -> list[Categoria]:
+    return repo_categorias.listar(conexion)
+
+
+def _nombre_de_categoria(nombre: str) -> str:
+    limpio = " ".join(str(nombre).split())
+    if not limpio:
+        raise DatosInvalidos("Escriba el nombre de la categoría.")
+    if len(limpio) > config.CATEGORIA_LARGO_MAX:
+        raise DatosInvalidos(
+            f"El nombre de la categoría no puede pasar de {config.CATEGORIA_LARGO_MAX} letras."
+        )
+    return limpio
+
+
+def _categoria_existente(conexion: sqlite3.Connection, categoria_id: object) -> Categoria:
+    if not isinstance(categoria_id, int) or isinstance(categoria_id, bool):
+        raise DatosInvalidos("Elija una categoría.")
+    categoria = repo_categorias.obtener(conexion, categoria_id)
+    if categoria is None:
+        raise DatosInvalidos("Esa categoría ya no existe. Se actualizó la lista.")
+    return categoria
+
+
+def crear_categoria(conexion: sqlite3.Connection, usuario: Usuario | None, nombre: str) -> Categoria:
+    """Una categoría nueva (fase 32). Cualquier empleado con sesión, como los productos (D-038).
+
+    Raises:
+        DatosInvalidos: nombre vacío, demasiado largo o repetido (sin distinguir mayúsculas).
+    """
+    from .auth import exigir_sesion
+
+    exigir_sesion(usuario, "crear categorías")
+    with transaccion(conexion):
+        return repo_categorias.crear(conexion, _nombre_de_categoria(nombre))
+
+
+def renombrar_categoria(
+    conexion: sqlite3.Connection, usuario: Usuario | None, categoria_id: int, nombre: str
+) -> None:
+    from .auth import exigir_sesion
+
+    exigir_sesion(usuario, "cambiar categorías")
+    with transaccion(conexion):
+        _categoria_existente(conexion, categoria_id)
+        repo_categorias.renombrar(conexion, categoria_id, _nombre_de_categoria(nombre))
+
+
+def eliminar_categoria(conexion: sqlite3.Connection, usuario: Usuario | None, categoria_id: int) -> None:
+    """Borra la categoría. Sus productos quedan sin categoría; no se borra ninguno."""
+    from .auth import exigir_sesion
+
+    exigir_sesion(usuario, "borrar categorías")
+    with transaccion(conexion):
+        _categoria_existente(conexion, categoria_id)
+        repo_categorias.eliminar(conexion, categoria_id)
+
+
+def asignar_categoria(
+    conexion: sqlite3.Connection,
+    usuario: Usuario | None,
+    producto_ids: list[int],
+    categoria_id: int | None,
+) -> None:
+    """Pone una categoría, o ninguna con None, a uno o varios productos de una vez.
+
+    De a varios porque el catálogo de la tienda tiene unos mil productos sin categoría: de a
+    uno, ordenarlo no lo haría nadie.
+    """
+    from .auth import exigir_sesion
+
+    exigir_sesion(usuario, "cambiar la categoría de los productos")
+    ids = [i for i in producto_ids if isinstance(i, int) and not isinstance(i, bool)]
+    if not ids or len(ids) != len(producto_ids):
+        raise DatosInvalidos("Seleccione los productos.")
+    with transaccion(conexion):
+        if categoria_id is not None:
+            _categoria_existente(conexion, categoria_id)
+        repo_productos.asignar_categoria(conexion, ids, categoria_id)
+
+
+def stock_minimo(conexion: sqlite3.Connection) -> int:
+    """Con cuántas unidades o menos un producto sale en el informe de reposición (fase 32)."""
+    valor = leer_meta(conexion, CLAVE_STOCK_MINIMO)
+    try:
+        minimo = int(valor) if valor not in (None, "") else config.STOCK_MINIMO_DEFECTO
+    except ValueError:
+        return config.STOCK_MINIMO_DEFECTO
+    return minimo if 0 <= minimo <= config.STOCK_MINIMO_MAXIMO else config.STOCK_MINIMO_DEFECTO
+
+
+def fijar_stock_minimo(conexion: sqlite3.Connection, usuario: Usuario | None, minimo: int) -> None:
+    """Cambia el mínimo para todo el catálogo. Cualquier empleado con sesión: solo cambia un
+    informe, no lo que paga nadie."""
+    from .auth import exigir_sesion
+
+    exigir_sesion(usuario, "cambiar el mínimo de stock")
+    if isinstance(minimo, bool) or not isinstance(minimo, int):
+        raise DatosInvalidos("El mínimo debe ser un número de unidades.")
+    if not 0 <= minimo <= config.STOCK_MINIMO_MAXIMO:
+        raise DatosInvalidos("El mínimo debe ser un número de unidades, de 0 en adelante.")
+    with transaccion(conexion):
+        escribir_meta(conexion, CLAVE_STOCK_MINIMO, str(minimo))
+
+
+def fijar_stock_minimo_de(
+    conexion: sqlite3.Connection,
+    usuario: Usuario | None,
+    producto_ids: list[int],
+    minimo: int | None,
+) -> None:
+    """El mínimo propio de uno o varios productos (fase 32); None vuelve al general.
+
+    Lo pidió el cliente: cada producto con el suyo, porque 5 latas no es lo mismo que 5 cajetillas.
+    """
+    from .auth import exigir_sesion
+
+    exigir_sesion(usuario, "cambiar el mínimo de stock")
+    ids = [i for i in producto_ids if isinstance(i, int) and not isinstance(i, bool)]
+    if not ids or len(ids) != len(producto_ids):
+        raise DatosInvalidos("Seleccione los productos.")
+    if minimo is not None:
+        if isinstance(minimo, bool) or not isinstance(minimo, int):
+            raise DatosInvalidos("El mínimo debe ser un número de unidades.")
+        if not 0 <= minimo <= config.STOCK_MINIMO_MAXIMO:
+            raise DatosInvalidos("El mínimo debe ser un número de unidades, de 0 en adelante.")
+    with transaccion(conexion):
+        repo_productos.fijar_stock_minimo(conexion, ids, minimo)
+
+
+def productos_para_reponer(conexion: sqlite3.Connection) -> list[Producto]:
+    """Lo que tiene el mínimo o menos, para el informe de reposición (fase 32)."""
+    return repo_productos.para_reponer(conexion, stock_minimo(conexion))
 
 
 #: Cuántos días de ventas ordenan los accesos rápidos por peso (fase 31).

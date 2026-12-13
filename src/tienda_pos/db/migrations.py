@@ -15,7 +15,7 @@ import sqlite3
 from collections.abc import Callable
 from pathlib import Path
 
-VERSION_ESQUEMA = 8
+VERSION_ESQUEMA = 9
 
 _RUTA_ESQUEMA = Path(__file__).with_name("schema.sql")
 
@@ -213,6 +213,32 @@ def _recargo_cigarros(conexion: sqlite3.Connection) -> None:
     )
 
 
+def _categorias_y_minimos(conexion: sqlite3.Connection) -> None:
+    """Añade las categorías de productos y el stock mínimo de cada uno (fase 32, D-044).
+
+    Una tabla y no un texto en el producto, por lo mismo que se pensó la "familia" en D-016:
+    "Bebidas" y "bebidas" no pueden ser dos categorías. Los productos que ya existían quedan sin
+    categoría. Borrar una categoría deja a sus productos sin categoría, nunca los borra.
+    """
+    conexion.execute(
+        "CREATE TABLE categoria ("
+        " id INTEGER PRIMARY KEY AUTOINCREMENT,"
+        " nombre TEXT NOT NULL UNIQUE COLLATE NOCASE"
+        ")"
+    )
+    conexion.execute(
+        "ALTER TABLE producto ADD COLUMN categoria_id INTEGER "
+        "REFERENCES categoria (id) ON DELETE SET NULL"
+    )
+    conexion.execute("CREATE INDEX idx_producto_categoria ON producto (categoria_id)")
+    # El mínimo de cada producto, para el informe de reposición. Nulo: usa el general (`meta`),
+    # que es como quedan todos los que ya existían.
+    conexion.execute(
+        "ALTER TABLE producto ADD COLUMN stock_minimo INTEGER "
+        "CHECK (stock_minimo IS NULL OR stock_minimo >= 0)"
+    )
+
+
 # Versión de destino -> función que lleva la base desde la versión anterior hasta ella.
 _MIGRACIONES: dict[int, Callable[[sqlite3.Connection], None]] = {
     1: _crear_esquema_inicial,
@@ -223,6 +249,7 @@ _MIGRACIONES: dict[int, Callable[[sqlite3.Connection], None]] = {
     6: _arqueo_de_caja,
     7: _venta_por_peso,
     8: _recargo_cigarros,
+    9: _categorias_y_minimos,
 }
 
 

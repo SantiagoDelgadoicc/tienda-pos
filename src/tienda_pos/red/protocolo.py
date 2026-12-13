@@ -15,6 +15,7 @@ from typing import Any
 
 from ..domain import errors
 from ..domain.models import (
+    Categoria,
     CierreCaja,
     CodigoNoEncontrado,
     EstadoVenta,
@@ -52,7 +53,8 @@ _FORMATO_FECHA_HORA = "%Y-%m-%d %H:%M:%S"
 #: el precio de los gramos · 12, los productos dados de baja (fase 29): un error nuevo,
 #: `ProductoDeBaja`, que una caja de la 11 mostraría como un error cualquiera, y
 #: `crear_producto` acepta `reactivar`, que un servidor de la 11 rechazaría. En la misma 12,
-#: que todavía no se había instalado, la fase 31 añade `productos_por_peso`.
+#: que todavía no se había instalado, la fase 31 añade `productos_por_peso` y la fase 32 las
+#: categorías y el informe de reposición (el producto trae `categoria_id` y `stock_minimo`).
 VERSION_PROTOCOLO = 12
 
 
@@ -71,7 +73,13 @@ def de_producto(p: Producto) -> dict[str, Any]:
         "actualizado_en": p.actualizado_en,
         "por_peso": p.por_peso,
         "es_cigarro": p.es_cigarro,
+        "categoria_id": p.categoria_id,
+        "stock_minimo": p.stock_minimo,
     }
+
+
+def de_categoria(c: Categoria) -> dict[str, Any]:
+    return {"id": c.id, "nombre": c.nombre, "productos": c.productos}
 
 
 def de_usuario(u: Usuario) -> dict[str, Any]:
@@ -140,7 +148,13 @@ def a_producto(d: dict[str, Any]) -> Producto:
         actualizado_en=d.get("actualizado_en"),
         por_peso=bool(d.get("por_peso", False)),
         es_cigarro=bool(d.get("es_cigarro", False)),
+        categoria_id=d.get("categoria_id"),
+        stock_minimo=d.get("stock_minimo"),
     )
+
+
+def a_categoria(d: dict[str, Any]) -> Categoria:
+    return Categoria(id=d["id"], nombre=d["nombre"], productos=d.get("productos", 0))
 
 
 def a_usuario(d: dict[str, Any]) -> Usuario:

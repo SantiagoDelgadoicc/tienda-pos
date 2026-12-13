@@ -1557,6 +1557,37 @@ escanear o al cargar.
 
 ---
 
+## D-044 — Categorías de productos e informe de reposición
+
+*2026-12-12.* **Estado:** construida (fase 32 de `PLAN.md`), sin instalar. **Decide:** Santiago, a
+partir de un pedido del cliente.
+
+**Contexto.** El cliente pidió un documento con los productos que tienen poco stock o no tienen,
+cuánto queda y sus proveedores, y una categoría en los productos. **Reabre la "familia" de D-016**,
+retirada el 2026-09-14 porque el cliente dijo entonces que no le interesaba.
+
+**Decisión.**
+
+1. **La categoría es una tabla** (`categoria`), no un texto en el producto, por la misma razón que
+   D-016: "Bebidas" y "bebidas" no pueden ser dos. Una por producto, opcional. Borrarla deja a sus
+   productos sin categoría.
+2. **Se asigna a varios productos de una vez**, porque el catálogo real tiene unos mil sin ella.
+3. **Cada producto con su stock mínimo, y uno general para los que no tienen** (pedido del
+   cliente el mismo día; Santiago había decidido antes uno único). El general vive en la base para
+   que valga en las dos cajas, 5 mientras no se cambie, y es con lo que empiezan los mil productos
+   que ya existen. Lo cambia cualquier empleado: solo cambia un informe.
+4. **El informe es un PDF para imprimir** (Santiago), agrupado por categoría y sin los productos
+   por peso.
+5. **Los proveedores quedan por decidir** ("Decisiones pendientes" en `PLAN.md`).
+
+**Riesgo.** El informe es tan bueno como el stock cargado: hoy se corrige a mano sin historial
+(D-018 sin construir) y cualquier empleado lo cambia (D-038).
+
+**Consecuencias.** Esquema 9, con migración de la base de la tienda: se prueba antes con una copia
+del respaldo real. Protocolo 12, junto con las fases 29 y 31.
+
+---
+
 ## D-043 — Redondear el efectivo a la decena · **retirada**
 
 *2026-10-24, retirada el 2026-12-12.* El cliente pidió redondear lo que se paga en efectivo,

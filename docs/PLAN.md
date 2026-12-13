@@ -413,8 +413,8 @@ Boleta electrónica, impresoras y cajón de dinero **quedan fuera**: es otro pro
 
 **Dónde está todo:** rama `diseño`. `main` tiene hasta la fase 27 (PR #14, fusionado el
 2026-10-13); **las fases 28, 29 y 31 están en `diseño`, sin subir a GitHub**; la 30 se construyó
-y se retiró. **853 pruebas en verde.** Esquema de la base en la **versión 8**, protocolo entre
-cajas en la **12** (fases 29 y 31).
+y se retiró. **898 pruebas en verde.** Esquema de la base en la **versión 9** (fase 32), protocolo entre
+cajas en la **12** (fases 29, 31 y 32).
 
 **Cotizado el 2026-12-12:** $250.000 por las fases 25, 26, 27 y 31, con la instalación, en dos
 pagos (nota "Cotización mejoras de octubre a diciembre 2026" en la bóveda). Las 28 y 29 fueron
@@ -1064,6 +1064,49 @@ que la tarjeta de cobro cambie de lugar.
 
 ---
 
+## Fase 32 — Categorías de productos e informe de reposición en PDF (D-044) ✅ en código
+
+*2026-12-12.* Pedido el mismo día que la fase 31: un documento con los productos que tienen poco
+stock o no tienen, cuánto queda de cada uno y sus proveedores, y una categoría en los productos.
+Santiago decidió primero un mínimo único para todo el catálogo; **ese mismo día el cliente
+pidió que cada producto tenga su mínimo en la ficha**, y quedó así: **el suyo, o el general si se
+deja vacío**. **PDF para imprimir** y los **proveedores, por decidir** (ver "Decisiones
+pendientes"), por decisión de Santiago. Va sumado a la cotización de las fases 25 a 31.
+
+- [x] **Migración 9 (esquema a la versión 9):** tabla `categoria` (nombre único, sin distinguir
+      mayúsculas), `producto.categoria_id` y `producto.stock_minimo`, nulas; borrar una categoría
+      deja a sus productos sin categoría (`ON DELETE SET NULL`), nunca los borra
+- [x] **Stock mínimo en la ficha de cada producto**; vacío, usa el general (5 mientras no se
+      cambie). Lo que se vende por peso no lo muestra
+- [x] Servicio: crear, cambiar nombre y borrar categorías; **ponerle una categoría a varios
+      productos de una vez** (el catálogo de la tienda tiene unos mil sin categoría); el mínimo de
+      stock en `meta` ($5 por defecto, de 0 a 100.000), y lo que tiene el mínimo o menos. Cualquier
+      empleado con sesión, como el resto de Productos (D-038)
+- [x] **El informe deja fuera lo que se vende por peso** (su stock son gramos que nadie pesa,
+      D-037) y lo dado de baja; incluye el stock negativo (vendido sin cargar) y lo marca en rojo
+- [x] Productos: columna y **filtro por categoría**; marcar varias filas (Ctrl o Mayús) y
+      "Categoría" para ponérsela de una vez, escribiendo una nueva o eligiendo una existente; desde
+      ahí también se cambia el nombre de una o se borra; la categoría en el formulario del producto
+- [x] El rojo del stock bajo en la lista sigue al mínimo de cada producto (antes era un 5 fijo)
+- [x] **"Reponer (PDF)"**: pregunta el mínimo general (y lo guarda), arma el PDF agrupado por
+      categoría, con cuánto queda, el mínimo con que entró y una columna en blanco para el pedido, lo guarda en
+      `Documentos\Punto y Fama` y lo abre para imprimir. Con `QPdfWriter`: sin dependencias nuevas
+- [x] Productos en dos filas (filtros arriba, acciones abajo): con la letra de la tienda, una sola
+      fila con los filtros y seis botones no cabía
+- [x] Protocolo: 9 operaciones nuevas y el producto trae `categoria_id` y `stock_minimo`. Sigue en la **12**, que
+      todavía no se instala
+- [x] Pruebas: `test_categorias_y_reposicion.py` (45), con migración desde una base de la versión 8
+      y la caja 2 contra un servidor de verdad
+- [ ] **Probar la migración con una copia del respaldo real del PC 1** antes de llevarla (sin
+      pendrive el 2026-12-12)
+- [ ] Instalar con las fases 29 y 31
+
+**Criterio de aceptación:** en la tienda, el dueño marca varios productos y les pone "Bebidas";
+les pone un mínimo a los cigarros; pide "Reponer (PDF)" y le sale una hoja por categorías con lo que
+está en su mínimo o por debajo, lista para imprimir.
+
+---
+
 ## Fase 30 — Redondear el efectivo · **retirada** (D-043)
 
 *Construida el 2026-10-24, retirada el 2026-12-12 sin instalarse.* Cobraba el efectivo a la
@@ -1078,6 +1121,13 @@ Resueltas en esta etapa: **instalador** → D-020 · **segunda caja** → D-015 
 inventario** → D-018.
 
 Siguen abiertas:
+
+- [ ] **Proveedores** (pedido del cliente el 2026-12-12, junto al informe de reposición; Santiago
+      lo dejó por decidir). Opciones: una **lista de proveedores** (nombre y teléfono) con uno por
+      producto, que agrupa bien el informe y que el "pago a proveedor" de Efectivo podría usar; o un
+      **texto libre** en el producto, más rápido pero con "Coca Cola" y "cocacola" como dos
+      distintos. Alguien tendría que cargar el proveedor de unos mil productos. *Recomendación:* la
+      lista. Al decidirse, el informe de reposición pasa a agruparse por proveedor
 
 - [ ] **Arranque automático al encender el PC.** Recomendación: **no** por defecto. Secuestra el
       equipo, complica las actualizaciones y estorba si el PC se usa para otra cosa. Se deja acceso

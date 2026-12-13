@@ -624,7 +624,7 @@ class VentaView(QWidget):
 
         self.campo_peso = QLineEdit()
         self.campo_peso.setObjectName("campoPorPeso")
-        self.campo_peso.setPlaceholderText("Por peso: pan, jamón…")
+        self.campo_peso.setPlaceholderText("Por peso")
         self.campo_peso.setClearButtonEnabled(True)
         self.campo_peso.textChanged.connect(self._filtrar_por_peso)
         self.campo_peso.returnPressed.connect(self._agregar_marcado_por_peso)

@@ -68,10 +68,6 @@ class DialogoProducto(QDialog):
         self.campo_codigo = QLineEdit(producto.codigo_barras if producto else "")
         self.campo_codigo.setPlaceholderText("Escanéelo con el lector o escríbalo")
         columna.addWidget(self.campo_codigo)
-        nota_codigo = QLabel("Si no tiene código, como el pan, déjelo vacío: el sistema le pone uno.")
-        nota_codigo.setObjectName("subtitulo")
-        nota_codigo.setWordWrap(True)
-        columna.addWidget(nota_codigo)
 
         columna.addWidget(QLabel("Nombre del producto"))
         self.campo_nombre = QLineEdit(producto.nombre if producto else "")
@@ -91,7 +87,7 @@ class DialogoProducto(QDialog):
         self.rotulo_precio = QLabel("Precio de venta")
         columna.addWidget(self.rotulo_precio)
         self.campo_precio = QLineEdit(str(producto.precio_clp) if producto else "")
-        self.campo_precio.setPlaceholderText("Solo el número, por ejemplo 1290")
+        self.campo_precio.setPlaceholderText("1290")
         columna.addWidget(self.campo_precio)
 
         # Categoría (fase 32): de la lista, o una nueva escribiéndola.
@@ -112,12 +108,12 @@ class DialogoProducto(QDialog):
 
         # Stock mínimo propio (fase 32, lo pidió el cliente): con cuánto o menos sale en el informe
         # de reposición. Vacío: el general del catálogo, que es como empiezan todos.
-        self.rotulo_minimo = QLabel(f"Stock mínimo  (vacío = el general, {minimo_general})")
+        self.rotulo_minimo = QLabel("Stock mínimo")
         columna.addWidget(self.rotulo_minimo)
         self.campo_minimo = QLineEdit(
             "" if producto is None or producto.stock_minimo is None else str(producto.stock_minimo)
         )
-        self.campo_minimo.setPlaceholderText(f"Vacío: {minimo_general}, el general")
+        self.campo_minimo.setPlaceholderText(str(minimo_general))
         self.campo_minimo.setValidator(QIntValidator(0, 100_000, self))
         columna.addWidget(self.campo_minimo)
         self._rotular(self.casilla_peso.isChecked())
@@ -494,7 +490,6 @@ class ProductosView(QWidget):
             ("Editar", self.editar),
             ("Stock", self.ajustar_stock),
             ("Categoría", self.cambiar_categoria),
-            ("Pendientes", self.ver_pendientes),
         ):
             boton = QPushButton(texto)
             # Dar de alta es la acción de la pantalla: va rellena y las demás de
@@ -1016,30 +1011,3 @@ class ProductosView(QWidget):
             return
         if not informe_reposicion.abrir(ruta):
             dialogos.mostrar_info(self, f"El informe quedó guardado en:\n{ruta}", "Informe de reposición")
-
-    def ver_pendientes(self) -> None:
-        """Códigos que se escanearon y no existen en el catálogo."""
-        try:
-            pendientes = self._sesion.codigos_pendientes(self.usuario)
-        except ErrorDominio as error:
-            dialogos.mostrar_error(self, str(error))
-            return
-
-        if not pendientes:
-            dialogos.mostrar_info(
-                self,
-                "No hay códigos pendientes.\n\nAquí aparecen los productos que se "
-                "escanearon en la caja y todavía no están cargados en el catálogo.",
-                "Códigos pendientes",
-            )
-            return
-
-        lineas = "\n".join(
-            f"  {p.codigo}      {p.intentos} intento(s)      último: {p.ultima_vez}"
-            for p in pendientes
-        )
-        dialogos.mostrar_info(
-            self,
-            f"Estos códigos se escanearon en la caja y no están en el catálogo:\n\n{lineas}",
-            "Códigos pendientes",
-        )

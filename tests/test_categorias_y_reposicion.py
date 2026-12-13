@@ -398,7 +398,7 @@ class TestPantalla:
         producto = Producto(codigo_barras="1", nombre="Cola", precio_clp=1, stock=1, stock_minimo=8)
         dialogo = pv.DialogoProducto(vista, producto, minimo_general=5)
         assert dialogo.stock_minimo == 8
-        assert "el general, 5" in dialogo.rotulo_minimo.text()
+        assert dialogo.campo_minimo.placeholderText() == "5"
         dialogo.campo_minimo.setText("")
         assert dialogo.stock_minimo is None
         dialogo.casilla_peso.setChecked(True)

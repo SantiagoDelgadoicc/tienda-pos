@@ -356,14 +356,11 @@ class TestPantallaDeProductos:
         vista.tabla.setCurrentCell(-1, -1)
         vista.editar()  # mostrar_error está silenciado; lo que se prueba es que no reviente
 
-    def test_los_codigos_pendientes_se_pueden_consultar(self, vista, conexion) -> None:
-        from tienda_pos.repositories import codigos as repo_codigos
+    def test_ya_no_hay_boton_de_pendientes(self, vista) -> None:
+        from PySide6.QtWidgets import QPushButton
 
-        with pytest.raises(ProductoNoEncontrado):
-            catalogo.consultar_por_codigo(conexion, "7790000000017")
-
-        vista.ver_pendientes()  # el diálogo informativo está silenciado
-        assert len(repo_codigos.listar_pendientes(conexion)) == 1
+        textos = {b.text() for b in vista.findChildren(QPushButton)}
+        assert "Pendientes" not in textos
 
 
 class TestPantallaDeReportes:

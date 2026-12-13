@@ -108,8 +108,7 @@ class DialogoCodigoNoEncontrado(QDialog):
         disposicion.addWidget(etiqueta_codigo)
 
         explicacion = QLabel(
-            "El código quedó anotado en la lista de pendientes para que el administrador "
-            "lo cargue más tarde.\n\nSi el producto existe pero su código está dañado, "
+            "Cárguelo en Productos.\n\nSi el producto existe pero su código está dañado, "
             "búsquelo por su nombre."
         )
         explicacion.setWordWrap(True)

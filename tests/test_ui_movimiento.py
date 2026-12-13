@@ -347,3 +347,18 @@ class TestPinIncorrecto:
         assert getattr(dialogo, "_sacudida", None) is None
         assert dialogo.pos() == origen
         dialogo.close()
+
+
+class TestFundidoDeVentanas:
+    def test_una_ventana_destruida_no_rompe_el_fundido_al_cerrar(self, app) -> None:
+        """2026-12-12: al cerrar el programa tras abrir el formulario de un producto, salía
+        "Error no controlado": a la ventana ya destruida le llegaba un último evento."""
+        import shiboken6
+        from PySide6.QtCore import QEvent
+        from PySide6.QtWidgets import QDialog
+
+        ventana = QDialog()
+        movimiento.aparecer_al_abrir(ventana)
+        filtro = next(f for f in movimiento._apariciones if f.__dict__.get("_ventana") is ventana)
+        shiboken6.delete(ventana)
+        assert filtro.eventFilter(None, QEvent(QEvent.Type.Hide)) is False

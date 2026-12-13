@@ -21,6 +21,7 @@ No importa nada de los servicios: es interfaz pura.
 
 from __future__ import annotations
 
+from shiboken6 import isValid
 from PySide6.QtCore import QEasingCurve, QEvent, QObject, QPoint, QVariantAnimation
 from PySide6.QtWidgets import QGraphicsOpacityEffect, QWidget
 
@@ -205,6 +206,11 @@ class _AparicionDeVentana(QObject):
         anim = self.__dict__.get("_anim")
         ventana = self.__dict__.get("_ventana")
         if anim is None or ventana is None:
+            return False
+        # Al cerrar el programa, Qt destruye la ventana y todavía le llega un último evento: tocarla
+        # entonces era "Error no controlado" al salir (visto el 2026-12-12, tras abrir el formulario
+        # de un producto).
+        if not isValid(ventana) or not isValid(anim):
             return False
         tipo = evento.type()
         if tipo == QEvent.Type.Show and activo():

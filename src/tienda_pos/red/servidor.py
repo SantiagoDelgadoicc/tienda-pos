@@ -164,6 +164,10 @@ def _buscar_por_nombre(sesion: SesionLocal, a: dict[str, Any]) -> list[dict[str,
     return [protocolo.de_producto(p) for p in sesion.buscar_por_nombre(a["texto"])]
 
 
+def _productos_por_peso(sesion: SesionLocal, a: dict[str, Any]) -> list[dict[str, Any]]:
+    return [protocolo.de_producto(p) for p in sesion.productos_por_peso()]
+
+
 def _listar_productos(sesion: SesionLocal, a: dict[str, Any]) -> list[dict[str, Any]]:
     productos = sesion.listar_productos(a.get("incluir_inactivos", False))
     return [protocolo.de_producto(p) for p in productos]
@@ -331,6 +335,7 @@ def _fijar_monto_sugerido(sesion: SesionLocal, a: dict[str, Any]) -> None:
 _OPERACIONES = {
     "consultar_por_codigo": _consultar_por_codigo,
     "buscar_por_nombre": _buscar_por_nombre,
+    "productos_por_peso": _productos_por_peso,
     "listar_productos": _listar_productos,
     "crear_producto": _crear_producto,
     "actualizar_producto": _actualizar_producto,

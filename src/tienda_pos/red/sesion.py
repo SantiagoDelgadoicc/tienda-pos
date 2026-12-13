@@ -79,6 +79,9 @@ class Sesion(ABC):
     def listar_productos(self, incluir_inactivos: bool = False) -> list[Producto]: ...
 
     @abstractmethod
+    def productos_por_peso(self) -> list[Producto]: ...
+
+    @abstractmethod
     def crear_producto(
         self,
         usuario: Usuario | None,
@@ -287,6 +290,10 @@ class SesionLocal(Sesion):
     @_serializado
     def listar_productos(self, incluir_inactivos: bool = False) -> list[Producto]:
         return catalogo.listar(self._conexion, incluir_inactivos=incluir_inactivos)
+
+    @_serializado
+    def productos_por_peso(self) -> list[Producto]:
+        return catalogo.productos_por_peso(self._conexion)
 
     @_serializado
     def crear_producto(

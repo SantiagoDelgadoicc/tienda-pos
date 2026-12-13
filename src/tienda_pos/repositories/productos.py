@@ -70,6 +70,27 @@ def buscar_por_nombre(
     return [_a_producto(f) for f in filas]
 
 
+def por_peso_mas_vendidos(conexion: sqlite3.Connection, desde: str) -> list[Producto]:
+    """Los productos por peso activos, los más vendidos desde `desde` primero (fase 31).
+
+    Se cuentan líneas de venta, no gramos: lo que importa para un acceso rápido es cuántas
+    veces se pide, y el pan se pide mucho aunque sea poco peso cada vez. A igual cuenta, por
+    nombre. `desde` va en el formato de `venta.fecha_hora`.
+    """
+    filas = conexion.execute(
+        f"SELECT {_COLUMNAS} FROM producto "
+        "LEFT JOIN ("
+        "    SELECT l.producto_id, COUNT(*) AS veces FROM venta_linea l "
+        "    JOIN venta v ON v.id = l.venta_id WHERE v.fecha_hora >= ? "
+        "    GROUP BY l.producto_id"
+        ") AS vendidos ON vendidos.producto_id = producto.id "
+        "WHERE activo = 1 AND por_peso = 1 "
+        "ORDER BY COALESCE(vendidos.veces, 0) DESC, nombre COLLATE NOCASE",
+        (desde,),
+    ).fetchall()
+    return [_a_producto(f) for f in filas]
+
+
 def listar(conexion: sqlite3.Connection, incluir_inactivos: bool = False) -> list[Producto]:
     sql = f"SELECT {_COLUMNAS} FROM producto"
     if not incluir_inactivos:

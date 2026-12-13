@@ -409,15 +409,20 @@ Boleta electrónica, impresoras y cajón de dinero **quedan fuera**: es otro pro
 | 23 | La caja principal se congelaba en la tienda | ✅ 2026-09-26 |
 | 24 | Los cajeros pueden crear productos (D-038) | **siguiente** |
 
-### Cómo retomar (estado al 2026-10-22)
+### Cómo retomar (estado al 2026-12-12)
 
 **Dónde está todo:** rama `diseño`. `main` tiene hasta la fase 27 (PR #14, fusionado el
-2026-10-13); **la fase 28 está en `diseño`**. **834 pruebas en verde.** Esquema de la base en la
-**versión 8**, protocolo entre cajas en la **12** (fase 29).
+2026-10-13); **las fases 28, 29 y 31 están en `diseño`, sin subir a GitHub**; la 30 se construyó
+y se retiró. **850 pruebas en verde.** Esquema de la base en la **versión 8**, protocolo entre
+cajas en la **12** (fases 29 y 31).
+
+**Cotizado el 2026-12-12:** $250.000 por las fases 25, 26, 27 y 31, con la instalación, en dos
+pagos (nota "Cotización mejoras de octubre a diciembre 2026" en la bóveda). Las 28 y 29 fueron
+arreglos dentro de la marcha blanca y no se cobran.
 
 **La tienda funciona con las fases 27 y 28 desde el 2026-10-24**: instaladas en los dos PC
 (confirmado por Santiago). *Por confirmar:* si se hizo la prueba de que la dirección del cable se
-repone sola (punto 3 de `LEEME-PRIMERO.txt`). **Próxima visita: la fase 29** (protocolo 12: los
+repone sola (punto 3 de `LEEME-PRIMERO.txt`). **Próxima visita: las fases 29 y 31** (protocolo 12: los
 dos PC el mismo día) y arreglar en la tienda el "lays" y el Raid (ver fase 29).
 
 Antes, la tienda funcionaba con la versión de la fase 26 desde el **2026-10-10**: los dos PC
@@ -1019,6 +1024,38 @@ borra, por el historial). Pero el código quedaba ocupado, y los mensajes no dec
 **Criterio de aceptación:** escanear un producto dado de baja dice su nombre; crearlo con su
 código lo trae de vuelta con los datos nuevos y sus ventas anteriores; nadie vuelve a ver "ya
 existe" sin saber de qué producto se trata.
+
+---
+
+## Fase 31 — Accesos rápidos a lo que se vende por peso ✅ en código
+
+*2026-12-12.* Pedido por el cliente, con una foto de la pantalla de venta marcando el hueco de la
+columna derecha: buscar ahí solo entre los productos por peso, y "cuadraditos" de acceso rápido
+como en su programa antiguo (el pan, la palta). Sin foto, por decisión de Santiago.
+
+- [x] **En el hueco, el buscador "Por peso: pan, jamón…"**. Con la letra agrandada que usa la
+      tienda no cabía nada más: una primera versión con los cuadrados en ese hueco **aplastaba
+      la tarjeta de cobro** (visto en la captura, corregido antes de seguir)
+- [x] **Al tocar el buscador, o al escribir, se despliegan los cuadrados encima del carrito**: tres
+      columnas, nombre en hasta dos renglones y precio del kilo; se desplaza si son muchos, sin
+      salirse de la pantalla ni tapar el cobro
+- [x] Filtra sin tildes ni mayúsculas, con varias palabras en cualquier orden ("jamon" encuentra
+      "Jamón pierna"). Enter agrega el primero; un toque agrega ese; Escape cierra y vuelve al
+      escaneo. Agregar es lo mismo que escanearlo: abre la ventana del peso
+- [x] **Los más vendidos del último mes primero**, así el pan queda adelante sin configurar nada
+- [x] Ni el buscador abierto ni los cuadrados le quitan el foco a la pistola
+- [x] La lista se pide con una consulta propia (`productos_por_peso`), no con el catálogo
+      entero: en la caja 2 cruza la red. Va en el **protocolo 12**, que todavía no se instala
+- [x] Se recarga al volver a la pantalla de venta; si la principal no contesta, quedan los de antes
+- [x] Pruebas: `test_accesos_por_peso.py` (16), con la caja 2 contra un servidor de verdad
+- [ ] Instalar con la fase 29 (protocolo 12: los dos PC el mismo día)
+
+**Visto de paso, sin arreglar:** con la letra "muy grande", el botón "Efectivo" se corta
+("Efectivc"). Ya pasaba antes; se ve en la foto del cliente.
+
+**Criterio de aceptación:** en la tienda, con su letra, el cajero toca "Por peso", escribe "pan"
+o toca el cuadrado del pan, escribe los gramos y el pan queda en el carrito, sin que la tarjeta de
+cobro cambie de lugar.
 
 ---
 

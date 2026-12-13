@@ -79,6 +79,24 @@ def buscar_por_nombre(conexion: sqlite3.Connection, texto: str) -> list[Producto
     return repo_productos.buscar_por_nombre(conexion, texto)
 
 
+#: Cuántos días de ventas ordenan los accesos rápidos por peso (fase 31).
+DIAS_ACCESOS_RAPIDOS = 30
+
+
+def productos_por_peso(conexion: sqlite3.Connection) -> list[Producto]:
+    """Los productos que se venden por peso, para los accesos rápidos de la venta (fase 31).
+
+    Los más vendidos del último mes primero, así el pan queda al principio sin que nadie lo
+    configure. Una consulta propia y no `listar` filtrado en la pantalla: en la caja 2 cada
+    lista cruza la red, y traer el catálogo entero para quedarse con veinte productos es justo
+    lo que congelaba la caja principal en septiembre (fase 23).
+    """
+    from datetime import datetime, timedelta
+
+    desde = datetime.now() - timedelta(days=DIAS_ACCESOS_RAPIDOS)
+    return repo_productos.por_peso_mas_vendidos(conexion, desde.strftime("%Y-%m-%d %H:%M:%S"))
+
+
 def listar(conexion: sqlite3.Connection, incluir_inactivos: bool = False) -> list[Producto]:
     return repo_productos.listar(conexion, incluir_inactivos=incluir_inactivos)
 

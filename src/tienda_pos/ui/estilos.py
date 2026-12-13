@@ -538,6 +538,51 @@ QLineEdit#campoNombre:focus {{
     border: 2px solid {p.acento};
     padding: 20px 15px;
 }}
+/* Accesos rápidos por peso (fase 31): un buscador corto y cuadrados de tinte suave, como una
+   fila de tabla. Sin color propio: el rojo es del foco y el verde de lo que confirma. */
+QLineEdit#campoPorPeso {{
+    background-color: {p.superficie};
+    border: 1px solid {p.borde_fuerte};
+    border-radius: {RADIO_PEQUENO}px;
+    padding: 8px 10px;
+    font-size: 15px;
+    color: {p.texto};
+}}
+QLineEdit#campoPorPeso:focus {{
+    border: 2px solid {p.acento};
+    padding: 7px 9px;
+}}
+QPushButton#accesoPeso {{
+    background-color: {p.superficie_alterna};
+    border: 1px solid {p.borde};
+    border-radius: {RADIO_PEQUENO}px;
+    padding: 0px;
+    text-align: left;
+}}
+QPushButton#accesoPeso:hover {{
+    border: 1px solid {p.borde_fuerte};
+}}
+QPushButton#accesoPeso:pressed {{
+    background-color: {p.pulsado};
+}}
+QLabel#accesoPesoNombre {{
+    background: transparent;
+    color: {p.texto};
+    font-size: 15px;
+    font-weight: 600;
+}}
+QLabel#accesoPesoPrecio {{
+    background: transparent;
+    color: {p.texto_suave};
+    font-size: 12px;
+}}
+/* La lista de cuadrados flota sobre el carrito: una tarjeta con el filete un poco más marcado,
+   para que se lea como algo encima y no como parte de la tabla. */
+QFrame#listaPorPeso {{
+    background-color: {p.superficie};
+    border: 1px solid {p.borde_fuerte};
+    border-radius: {RADIO_TARJETA}px;
+}}
 QListView#listaNombres {{
     background-color: {p.superficie};
     color: {p.texto};

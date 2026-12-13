@@ -167,6 +167,9 @@ class SesionRemota(Sesion):
     def buscar_por_nombre(self, texto: str) -> list[Producto]:
         return [protocolo.a_producto(d) for d in self._llamar("buscar_por_nombre", {"texto": texto})]
 
+    def productos_por_peso(self) -> list[Producto]:
+        return [protocolo.a_producto(d) for d in self._llamar("productos_por_peso")]
+
     def listar_productos(self, incluir_inactivos: bool = False) -> list[Producto]:
         datos = self._llamar("listar_productos", {"incluir_inactivos": incluir_inactivos})
         return [protocolo.a_producto(d) for d in datos]

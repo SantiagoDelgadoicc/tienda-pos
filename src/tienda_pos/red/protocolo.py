@@ -51,7 +51,8 @@ _FORMATO_FECHA_HORA = "%Y-%m-%d %H:%M:%S"
 #: línea del carrito trae el monto que se cobra, y un servidor de la 10 lo ignoraría y cobraría
 #: el precio de los gramos · 12, los productos dados de baja (fase 29): un error nuevo,
 #: `ProductoDeBaja`, que una caja de la 11 mostraría como un error cualquiera, y
-#: `crear_producto` acepta `reactivar`, que un servidor de la 11 rechazaría.
+#: `crear_producto` acepta `reactivar`, que un servidor de la 11 rechazaría. En la misma 12,
+#: que todavía no se había instalado, la fase 31 añade `productos_por_peso`.
 VERSION_PROTOCOLO = 12
 
 

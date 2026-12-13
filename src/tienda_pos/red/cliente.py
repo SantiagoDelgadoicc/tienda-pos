@@ -24,6 +24,7 @@ from ..domain.models import (
     MedioPago,
     MovimientoEfectivo,
     Producto,
+    Proveedor,
     Rol,
     TipoMovimiento,
     TurnoCaja,
@@ -202,6 +203,62 @@ class SesionRemota(Sesion):
                 "usuario": self._admin(usuario),
                 "producto_ids": list(producto_ids),
                 "categoria_id": categoria_id,
+            },
+        )
+
+    def listar_proveedores(self) -> list[Proveedor]:
+        return [protocolo.a_proveedor(d) for d in self._llamar("listar_proveedores")]
+
+    def crear_proveedor(self, usuario: Usuario | None, nombre: str, telefono: str = "") -> Proveedor:
+        datos = self._llamar(
+            "crear_proveedor",
+            {"usuario": self._admin(usuario), "nombre": nombre, "telefono": telefono},
+        )
+        return protocolo.a_proveedor(datos)
+
+    def editar_proveedor(
+        self, usuario: Usuario | None, proveedor_id: int, nombre: str, telefono: str = ""
+    ) -> None:
+        self._llamar(
+            "editar_proveedor",
+            {
+                "usuario": self._admin(usuario),
+                "proveedor_id": proveedor_id,
+                "nombre": nombre,
+                "telefono": telefono,
+            },
+        )
+
+    def eliminar_proveedor(self, usuario: Usuario | None, proveedor_id: int) -> None:
+        self._llamar(
+            "eliminar_proveedor", {"usuario": self._admin(usuario), "proveedor_id": proveedor_id}
+        )
+
+    def vinculos_de_proveedores(self) -> list[tuple[int, int]]:
+        return [(par[0], par[1]) for par in self._llamar("vinculos_de_proveedores")]
+
+    def fijar_proveedores_de(
+        self, usuario: Usuario | None, producto_id: int, proveedor_ids: list[int]
+    ) -> None:
+        self._llamar(
+            "fijar_proveedores_de",
+            {
+                "usuario": self._admin(usuario),
+                "producto_id": producto_id,
+                "proveedor_ids": list(proveedor_ids),
+            },
+        )
+
+    def vincular_proveedor(
+        self, usuario: Usuario | None, producto_ids: list[int], proveedor_id: int, quitar: bool = False
+    ) -> None:
+        self._llamar(
+            "vincular_proveedor",
+            {
+                "usuario": self._admin(usuario),
+                "producto_ids": list(producto_ids),
+                "proveedor_id": proveedor_id,
+                "quitar": bool(quitar),
             },
         )
 

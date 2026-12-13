@@ -31,6 +31,7 @@ from ..domain.models import (
     MedioPago,
     MovimientoEfectivo,
     Producto,
+    Proveedor,
     Rol,
     TipoMovimiento,
     TurnoCaja,
@@ -96,6 +97,33 @@ class Sesion(ABC):
 
     @abstractmethod
     def asignar_categoria(self, usuario: Usuario | None, producto_ids: list[int], categoria_id: int | None) -> None: ...
+
+    @abstractmethod
+    def listar_proveedores(self) -> list[Proveedor]: ...
+
+    @abstractmethod
+    def crear_proveedor(self, usuario: Usuario | None, nombre: str, telefono: str = "") -> Proveedor: ...
+
+    @abstractmethod
+    def editar_proveedor(
+        self, usuario: Usuario | None, proveedor_id: int, nombre: str, telefono: str = ""
+    ) -> None: ...
+
+    @abstractmethod
+    def eliminar_proveedor(self, usuario: Usuario | None, proveedor_id: int) -> None: ...
+
+    @abstractmethod
+    def vinculos_de_proveedores(self) -> list[tuple[int, int]]: ...
+
+    @abstractmethod
+    def fijar_proveedores_de(
+        self, usuario: Usuario | None, producto_id: int, proveedor_ids: list[int]
+    ) -> None: ...
+
+    @abstractmethod
+    def vincular_proveedor(
+        self, usuario: Usuario | None, producto_ids: list[int], proveedor_id: int, quitar: bool = False
+    ) -> None: ...
 
     @abstractmethod
     def stock_minimo(self) -> int: ...
@@ -344,6 +372,40 @@ class SesionLocal(Sesion):
     @_serializado
     def asignar_categoria(self, usuario: Usuario | None, producto_ids: list[int], categoria_id: int | None) -> None:
         return catalogo.asignar_categoria(self._conexion, usuario, producto_ids, categoria_id)
+
+    @_serializado
+    def listar_proveedores(self) -> list[Proveedor]:
+        return catalogo.listar_proveedores(self._conexion)
+
+    @_serializado
+    def crear_proveedor(self, usuario: Usuario | None, nombre: str, telefono: str = "") -> Proveedor:
+        return catalogo.crear_proveedor(self._conexion, usuario, nombre, telefono)
+
+    @_serializado
+    def editar_proveedor(
+        self, usuario: Usuario | None, proveedor_id: int, nombre: str, telefono: str = ""
+    ) -> None:
+        return catalogo.editar_proveedor(self._conexion, usuario, proveedor_id, nombre, telefono)
+
+    @_serializado
+    def eliminar_proveedor(self, usuario: Usuario | None, proveedor_id: int) -> None:
+        return catalogo.eliminar_proveedor(self._conexion, usuario, proveedor_id)
+
+    @_serializado
+    def vinculos_de_proveedores(self) -> list[tuple[int, int]]:
+        return catalogo.vinculos_de_proveedores(self._conexion)
+
+    @_serializado
+    def fijar_proveedores_de(
+        self, usuario: Usuario | None, producto_id: int, proveedor_ids: list[int]
+    ) -> None:
+        return catalogo.fijar_proveedores_de(self._conexion, usuario, producto_id, proveedor_ids)
+
+    @_serializado
+    def vincular_proveedor(
+        self, usuario: Usuario | None, producto_ids: list[int], proveedor_id: int, quitar: bool = False
+    ) -> None:
+        return catalogo.vincular_proveedor(self._conexion, usuario, producto_ids, proveedor_id, quitar)
 
     @_serializado
     def stock_minimo(self) -> int:

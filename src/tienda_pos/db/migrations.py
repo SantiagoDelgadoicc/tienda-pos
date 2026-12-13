@@ -15,7 +15,7 @@ import sqlite3
 from collections.abc import Callable
 from pathlib import Path
 
-VERSION_ESQUEMA = 9
+VERSION_ESQUEMA = 10
 
 _RUTA_ESQUEMA = Path(__file__).with_name("schema.sql")
 
@@ -239,6 +239,32 @@ def _categorias_y_minimos(conexion: sqlite3.Connection) -> None:
     )
 
 
+def _proveedores(conexion: sqlite3.Connection) -> None:
+    """Añade los proveedores y de quién viene cada producto (fase 33, D-045).
+
+    Una tabla de proveedores y no un texto en el producto, como la categoría: "Coca Cola" y
+    "cocacola" no pueden ser dos. Y otra que los une, porque el cliente pidió que un producto
+    pueda venir de varios proveedores. Borrar un proveedor borra sus vínculos, no los productos.
+    """
+    conexion.execute(
+        "CREATE TABLE proveedor ("
+        " id INTEGER PRIMARY KEY AUTOINCREMENT,"
+        " nombre TEXT NOT NULL UNIQUE COLLATE NOCASE,"
+        " telefono TEXT NOT NULL DEFAULT ''"
+        ")"
+    )
+    conexion.execute(
+        "CREATE TABLE producto_proveedor ("
+        " producto_id INTEGER NOT NULL REFERENCES producto (id) ON DELETE CASCADE,"
+        " proveedor_id INTEGER NOT NULL REFERENCES proveedor (id) ON DELETE CASCADE,"
+        " PRIMARY KEY (producto_id, proveedor_id)"
+        ")"
+    )
+    conexion.execute(
+        "CREATE INDEX idx_producto_proveedor_proveedor ON producto_proveedor (proveedor_id)"
+    )
+
+
 # Versión de destino -> función que lleva la base desde la versión anterior hasta ella.
 _MIGRACIONES: dict[int, Callable[[sqlite3.Connection], None]] = {
     1: _crear_esquema_inicial,
@@ -250,6 +276,7 @@ _MIGRACIONES: dict[int, Callable[[sqlite3.Connection], None]] = {
     7: _venta_por_peso,
     8: _recargo_cigarros,
     9: _categorias_y_minimos,
+    10: _proveedores,
 }
 
 

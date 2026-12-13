@@ -84,6 +84,19 @@ class Categoria:
 
 
 @dataclass(slots=True)
+class Proveedor:
+    """Quien trae productos a la tienda (fase 33, D-045). Un proveedor trae varios productos y un
+    producto puede venir de varios proveedores: la relación vive en su propia tabla, no aquí."""
+
+    nombre: str
+    #: Para llamarlo al hacer el pedido. Vacío si no se anotó.
+    telefono: str = ""
+    id: int | None = None
+    #: Cuántos productos activos trae. Solo informativo: lo llena el listado.
+    productos: int = 0
+
+
+@dataclass(slots=True)
 class Usuario:
     nombre: str
     rol: Rol

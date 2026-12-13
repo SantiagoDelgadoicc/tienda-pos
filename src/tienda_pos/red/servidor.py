@@ -187,6 +187,45 @@ def _asignar_categoria(sesion: SesionLocal, a: dict[str, Any]) -> None:
     return None
 
 
+def _listar_proveedores(sesion: SesionLocal, a: dict[str, Any]) -> list[dict[str, Any]]:
+    return [protocolo.de_proveedor(v) for v in sesion.listar_proveedores()]
+
+
+def _crear_proveedor(sesion: SesionLocal, a: dict[str, Any]) -> dict[str, Any]:
+    return protocolo.de_proveedor(
+        sesion.crear_proveedor(_usuario(a), a["nombre"], a.get("telefono") or "")
+    )
+
+
+def _editar_proveedor(sesion: SesionLocal, a: dict[str, Any]) -> None:
+    sesion.editar_proveedor(_usuario(a), a["proveedor_id"], a["nombre"], a.get("telefono") or "")
+    return None
+
+
+def _eliminar_proveedor(sesion: SesionLocal, a: dict[str, Any]) -> None:
+    sesion.eliminar_proveedor(_usuario(a), a["proveedor_id"])
+    return None
+
+
+def _vinculos_de_proveedores(sesion: SesionLocal, a: dict[str, Any]) -> list[list[int]]:
+    return [[producto, proveedor] for producto, proveedor in sesion.vinculos_de_proveedores()]
+
+
+def _fijar_proveedores_de(sesion: SesionLocal, a: dict[str, Any]) -> None:
+    sesion.fijar_proveedores_de(_usuario(a), a.get("producto_id"), a.get("proveedor_ids"))
+    return None
+
+
+def _vincular_proveedor(sesion: SesionLocal, a: dict[str, Any]) -> None:
+    sesion.vincular_proveedor(
+        _usuario(a),
+        list(a.get("producto_ids") or []),
+        a.get("proveedor_id"),
+        bool(a.get("quitar", False)),
+    )
+    return None
+
+
 def _stock_minimo(sesion: SesionLocal, a: dict[str, Any]) -> int:
     return sesion.stock_minimo()
 
@@ -382,6 +421,13 @@ _OPERACIONES = {
     "renombrar_categoria": _renombrar_categoria,
     "eliminar_categoria": _eliminar_categoria,
     "asignar_categoria": _asignar_categoria,
+    "listar_proveedores": _listar_proveedores,
+    "crear_proveedor": _crear_proveedor,
+    "editar_proveedor": _editar_proveedor,
+    "eliminar_proveedor": _eliminar_proveedor,
+    "vinculos_de_proveedores": _vinculos_de_proveedores,
+    "fijar_proveedores_de": _fijar_proveedores_de,
+    "vincular_proveedor": _vincular_proveedor,
     "stock_minimo": _stock_minimo,
     "fijar_stock_minimo": _fijar_stock_minimo,
     "productos_para_reponer": _productos_para_reponer,

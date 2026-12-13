@@ -51,12 +51,19 @@ def _minimo(producto: Producto, general: int) -> str:
 
 
 def html_del_informe(
-    productos: list[Producto], categorias: dict[int, str], minimo: int, ahora: datetime
+    productos: list[Producto],
+    categorias: dict[int, str],
+    minimo: int,
+    ahora: datetime,
+    proveedores: dict[int, list[str]] | None = None,
 ) -> str:
+    """`proveedores`: los nombres de los proveedores de cada producto, por id (fase 33). Van en
+    una columna, separados por comas; el informe sigue agrupado por categoría."""
+    proveedores = proveedores or {}
     filas: list[str] = []
     for nombre, grupo in agrupar(productos, categorias):
         filas.append(
-            f'<tr><td colspan="5" class="grupo">{escape(nombre)} '
+            f'<tr><td colspan="6" class="grupo">{escape(nombre)} '
             f'<span class="cuenta">({len(grupo)})</span></td></tr>'
         )
         for producto in grupo:
@@ -65,6 +72,7 @@ def html_del_informe(
             filas.append(
                 "<tr>"
                 f"<td>{escape(producto.nombre)}</td>"
+                f'<td class="proveedor">{escape(", ".join(proveedores.get(producto.id, [])))}</td>'
                 f'<td class="codigo">{escape(producto.codigo_barras)}</td>'
                 f'<td align="right"{negativo}>{producto.stock}</td>'
                 f'<td align="right" class="codigo">{_minimo(producto, minimo)}</td>'
@@ -92,7 +100,8 @@ def html_del_informe(
   td.codigo {{ color: #57534e; font-size: 8.5pt; }}
   td.numero, th.numero {{ text-align: right; }}
   td.negativo {{ color: #b91c1c; font-weight: bold; }}
-  td.pedido {{ width: 22%; border-bottom: 1px solid #a8a29e; }}
+  td.pedido {{ border-bottom: 1px solid #a8a29e; }}
+  td.proveedor {{ font-size: 8.5pt; }}
   .nota {{ color: #57534e; font-size: 8.5pt; margin-top: 12px; }}
 </style></head><body>
   <h1>Para reponer</h1>
@@ -100,7 +109,7 @@ def html_del_informe(
      productos en su mínimo de stock o por debajo (el general: {minimo}) ·
      {len(productos)} en total</p>
   <table width="100%" cellspacing="0" cellpadding="5">
-    <tr><th width="44%">Producto</th><th width="18%">Código</th><th width="9%" align="right">Quedan</th><th width="9%" align="right">Mínimo</th><th width="20%">Pedido</th></tr>
+    <tr><th width="33%">Producto</th><th width="21%">Proveedor</th><th width="14%">Código</th><th width="8%" align="right">Quedan</th><th width="8%" align="right">Mínimo</th><th width="16%">Pedido</th></tr>
     {''.join(filas)}
   </table>
   {nota}
@@ -114,6 +123,7 @@ def generar_pdf(
     minimo: int,
     carpeta: Path | None = None,
     ahora: datetime | None = None,
+    proveedores: dict[int, list[str]] | None = None,
 ) -> Path:
     """Escribe el PDF y devuelve dónde quedó. No lo abre: eso lo decide quien llama."""
     ahora = ahora or datetime.now()
@@ -133,7 +143,7 @@ def generar_pdf(
         )
     )
     documento = QTextDocument()
-    documento.setHtml(html_del_informe(productos, categorias, minimo, ahora))
+    documento.setHtml(html_del_informe(productos, categorias, minimo, ahora, proveedores))
     documento.print_(escritor)
     return destino
 

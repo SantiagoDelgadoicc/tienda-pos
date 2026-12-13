@@ -574,6 +574,25 @@ QListWidget#listaPorPeso::item:selected {{
     background-color: {p.seleccion};
     color: {p.texto};
 }}
+/* Los proveedores de un producto (fase 33): una casilla por fila. */
+QListWidget#listaProveedores {{
+    background-color: {p.superficie};
+    color: {p.texto};
+    border: 1px solid {p.borde};
+    border-radius: {RADIO_PEQUENO}px;
+    outline: none;
+}}
+QListWidget#listaProveedores::item {{
+    padding: 6px 4px;
+    border-bottom: 1px solid {p.borde_suave};
+}}
+QListWidget#listaProveedores::item:hover {{
+    background-color: {p.superficie_alterna};
+}}
+QListWidget#listaProveedores::item:selected {{
+    background-color: {p.seleccion};
+    color: {p.texto};
+}}
 QListView#listaNombres {{
     background-color: {p.superficie};
     color: {p.texto};

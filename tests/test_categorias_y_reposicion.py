@@ -2,7 +2,7 @@
 
 Lo pidió el cliente el 2026-12-12: un documento con los productos que tienen poco stock o no
 tienen, cuánto queda de cada uno, y una categoría en los productos. El mínimo es uno solo para
-todo el catálogo (Santiago). Los proveedores quedaron por decidir.
+todo el catálogo (Santiago). Los proveedores están en `test_proveedores.py` (fase 33).
 """
 
 from __future__ import annotations
@@ -200,7 +200,7 @@ class TestMigracion:
         )
         antigua.commit()
 
-        assert aplicar_migraciones(antigua) == VERSION_ESQUEMA == 9
+        assert aplicar_migraciones(antigua) == VERSION_ESQUEMA
         producto = repo_productos.obtener_por_codigo(antigua, "7801")
         assert (producto.nombre, producto.stock, producto.es_cigarro) == ("Rubios", 3, True)
         assert producto.categoria_id is None and producto.stock_minimo is None

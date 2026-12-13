@@ -23,6 +23,7 @@ from ..domain.models import (
     MedioPago,
     MovimientoEfectivo,
     Producto,
+    Proveedor,
     Rol,
     TipoMovimiento,
     TurnoCaja,
@@ -54,7 +55,8 @@ _FORMATO_FECHA_HORA = "%Y-%m-%d %H:%M:%S"
 #: `ProductoDeBaja`, que una caja de la 11 mostraría como un error cualquiera, y
 #: `crear_producto` acepta `reactivar`, que un servidor de la 11 rechazaría. En la misma 12,
 #: que todavía no se había instalado, la fase 31 añade `productos_por_peso` y la fase 32 las
-#: categorías y el informe de reposición (el producto trae `categoria_id` y `stock_minimo`).
+#: categorías y el informe de reposición (el producto trae `categoria_id` y `stock_minimo`), y la
+#: fase 33 los proveedores.
 VERSION_PROTOCOLO = 12
 
 
@@ -80,6 +82,10 @@ def de_producto(p: Producto) -> dict[str, Any]:
 
 def de_categoria(c: Categoria) -> dict[str, Any]:
     return {"id": c.id, "nombre": c.nombre, "productos": c.productos}
+
+
+def de_proveedor(v: Proveedor) -> dict[str, Any]:
+    return {"id": v.id, "nombre": v.nombre, "telefono": v.telefono, "productos": v.productos}
 
 
 def de_usuario(u: Usuario) -> dict[str, Any]:
@@ -155,6 +161,15 @@ def a_producto(d: dict[str, Any]) -> Producto:
 
 def a_categoria(d: dict[str, Any]) -> Categoria:
     return Categoria(id=d["id"], nombre=d["nombre"], productos=d.get("productos", 0))
+
+
+def a_proveedor(d: dict[str, Any]) -> Proveedor:
+    return Proveedor(
+        id=d["id"],
+        nombre=d["nombre"],
+        telefono=d.get("telefono", ""),
+        productos=d.get("productos", 0),
+    )
 
 
 def a_usuario(d: dict[str, Any]) -> Usuario:

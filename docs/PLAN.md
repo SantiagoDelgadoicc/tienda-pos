@@ -413,8 +413,8 @@ Boleta electrónica, impresoras y cajón de dinero **quedan fuera**: es otro pro
 
 **Dónde está todo:** rama `diseño`. `main` tiene hasta la fase 27 (PR #14, fusionado el
 2026-10-13); **las fases 28, 29 y 31 están en `diseño`, sin subir a GitHub**; la 30 se construyó
-y se retiró. **899 pruebas en verde.** Esquema de la base en la **versión 9** (fase 32), protocolo entre
-cajas en la **12** (fases 29, 31 y 32).
+y se retiró. **937 pruebas en verde.** Esquema de la base en la **versión 10** (fases 32 y 33),
+protocolo entre cajas en la **12** (fases 29, 31, 32 y 33).
 
 **Cotizado el 2026-12-12:** $250.000 por las fases 25, 26, 27 y 31, con la instalación, en dos
 pagos (nota "Cotización mejoras de octubre a diciembre 2026" en la bóveda). Las 28 y 29 fueron
@@ -423,7 +423,8 @@ arreglos dentro de la marcha blanca y no se cobran.
 **La tienda funciona con las fases 27 y 28 desde el 2026-10-24**: instaladas en los dos PC
 (confirmado por Santiago). *Por confirmar:* si se hizo la prueba de que la dirección del cable se
 repone sola (punto 3 de `LEEME-PRIMERO.txt`). **Próxima visita: las fases 29 y 31** (protocolo 12: los
-dos PC el mismo día) y arreglar en la tienda el "lays" y el Raid (ver fase 29).
+dos PC el mismo día), con la 32 y la 33 (categorías, stock mínimo, informe de reposición y
+proveedores), y arreglar en la tienda el "lays" y el Raid (ver fase 29).
 
 Antes, la tienda funcionaba con la versión de la fase 26 desde el **2026-10-10**: los dos PC
 actualizados con `ACTUALIZAR-ESTE-PC.bat`, y Santiago informó que todo salió bien. Fue la primera
@@ -1099,11 +1100,45 @@ pendientes"), por decisión de Santiago. Va sumado a la cotización de las fases
       y la caja 2 contra un servidor de verdad
 - [ ] **Probar la migración con una copia del respaldo real del PC 1** antes de llevarla (sin
       pendrive el 2026-12-12)
-- [ ] Instalar con las fases 29 y 31
+- [ ] Instalar con las fases 29, 31 y 33
 
 **Criterio de aceptación:** en la tienda, el dueño marca varios productos y les pone "Bebidas";
 les pone un mínimo a los cigarros; pide "Reponer (PDF)" y le sale una hoja por categorías con lo que
 está en su mínimo o por debajo, lista para imprimir.
+
+---
+
+## Fase 33 — Proveedores de cada producto (D-045) ✅ en código
+
+*2026-12-13.* Lo que faltaba del pedido de la fase 32: los proveedores en el informe de
+reposición. **Santiago decidió** una lista de proveedores, y que **un proveedor trae varios
+productos y un producto puede venir de varios proveedores**. El informe **sigue agrupado por
+categoría**, con el proveedor en una columna. El teléfono del proveedor, opcional, lo agregó Claude
+para que la hoja sirva para llamar al hacer el pedido.
+
+- [x] **Migración 10 (esquema a la versión 10):** tablas `proveedor` (nombre único sin distinguir
+      mayúsculas, teléfono opcional) y `producto_proveedor` (los pares); borrar un proveedor borra
+      sus pares, nunca los productos
+- [x] Servicio: crear, editar y borrar proveedores; dejar a un producto con ciertos proveedores
+      (el formulario) y **agregar o quitar un proveedor a varios productos de una vez**, sin tocar
+      los otros proveedores que ya tenían. Cualquier empleado con sesión (D-038)
+- [x] Productos: botón **"Proveedores"** (la lista, con teléfono y cuántos productos trae, y
+      agregar o quitar el elegido a los productos marcados); columna **Proveedores** en la lista
+      (acortada si es muy larga) y el filtro de texto también busca por proveedor
+- [x] Formulario del producto: **"Proveedores … Elegir…"** abre una lista con casillas; si el
+      proveedor no existe, se escribe y se agrega ahí mismo
+- [x] El PDF de reposición lleva la columna **Proveedor**
+- [x] Protocolo: 7 operaciones nuevas, en la **12**, que todavía no se instala
+- [x] Pruebas: `test_proveedores.py` (38), con migración desde una base de la versión 9 y la caja 2
+      contra un servidor de verdad
+- [ ] Probar la migración con una copia del respaldo real del PC 1 (junto con la 9)
+- [ ] Instalar con las fases 29, 31 y 32
+- [ ] Cargar los proveedores del catálogo real: lo hace la tienda, marcando productos y usando
+      "Agregar a los marcados"
+
+**Criterio de aceptación:** en la tienda, el dueño crea "Coca Cola", marca las bebidas y se lo
+agrega a todas; a una le agrega también el mayorista; pide "Reponer (PDF)" y cada producto sale con
+sus proveedores.
 
 ---
 
@@ -1122,12 +1157,9 @@ inventario** → D-018.
 
 Siguen abiertas:
 
-- [ ] **Proveedores** (pedido del cliente el 2026-12-12, junto al informe de reposición; Santiago
-      lo dejó por decidir). Opciones: una **lista de proveedores** (nombre y teléfono) con uno por
-      producto, que agrupa bien el informe y que el "pago a proveedor" de Efectivo podría usar; o un
-      **texto libre** en el producto, más rápido pero con "Coca Cola" y "cocacola" como dos
-      distintos. Alguien tendría que cargar el proveedor de unos mil productos. *Recomendación:* la
-      lista. Al decidirse, el informe de reposición pasa a agruparse por proveedor
+- [x] ~~**Proveedores**~~ → **decidido el 2026-12-13** (D-045, fase 33): lista de proveedores,
+      varios por producto, columna en el informe agrupado por categoría. *Queda abierto:* si el
+      "pago a proveedor" de Efectivo debería elegir de esta lista en vez de escribir el nombre
 
 - [ ] **Arranque automático al encender el PC.** Recomendación: **no** por defecto. Secuestra el
       equipo, complica las actualizaciones y estorba si el PC se usa para otra cosa. Se deja acceso

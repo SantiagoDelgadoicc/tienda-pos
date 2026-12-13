@@ -85,6 +85,9 @@ STOCK_MINIMO_DEFECTO = 5
 STOCK_MINIMO_MAXIMO = 100_000
 #: Largo máximo del nombre de una categoría (fase 32).
 CATEGORIA_LARGO_MAX = 40
+#: Largo máximo del nombre y del teléfono de un proveedor (fase 33).
+PROVEEDOR_LARGO_MAX = 60
+TELEFONO_LARGO_MAX = 30
 
 # --------------------------------------------------------------------------- red (D-015)
 

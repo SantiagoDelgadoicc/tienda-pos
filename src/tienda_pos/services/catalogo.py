@@ -17,10 +17,11 @@ from ..domain.errors import (
     ProductoDuplicado,
     ProductoNoEncontrado,
 )
-from ..domain.models import Categoria, Producto, Usuario
+from ..domain.models import Categoria, Producto, Proveedor, Usuario
 from ..repositories import categorias as repo_categorias
 from ..repositories import codigos as repo_codigos
 from ..repositories import productos as repo_productos
+from ..repositories import proveedores as repo_proveedores
 from ..utils import codigo_barras as cb
 
 #: Dónde se guarda el recargo por cajetilla (fase 26). En la base y no en las preferencias de
@@ -219,6 +220,137 @@ def fijar_stock_minimo_de(
 def productos_para_reponer(conexion: sqlite3.Connection) -> list[Producto]:
     """Lo que tiene el mínimo o menos, para el informe de reposición (fase 32)."""
     return repo_productos.para_reponer(conexion, stock_minimo(conexion))
+
+
+# --------------------------------------------------------------------------- proveedores
+def listar_proveedores(conexion: sqlite3.Connection) -> list[Proveedor]:
+    return repo_proveedores.listar(conexion)
+
+
+def _datos_de_proveedor(nombre: str, telefono: str) -> tuple[str, str]:
+    limpio = " ".join(str(nombre).split())
+    if not limpio:
+        raise DatosInvalidos("Escriba el nombre del proveedor.")
+    if len(limpio) > config.PROVEEDOR_LARGO_MAX:
+        raise DatosInvalidos(
+            f"El nombre del proveedor no puede pasar de {config.PROVEEDOR_LARGO_MAX} letras."
+        )
+    fono = " ".join(str(telefono or "").split())
+    if len(fono) > config.TELEFONO_LARGO_MAX:
+        raise DatosInvalidos(f"El teléfono no puede pasar de {config.TELEFONO_LARGO_MAX} caracteres.")
+    return limpio, fono
+
+
+def _es_id(valor: object) -> bool:
+    return isinstance(valor, int) and not isinstance(valor, bool)
+
+
+def _proveedor_existente(conexion: sqlite3.Connection, proveedor_id: object) -> Proveedor:
+    if not _es_id(proveedor_id):
+        raise DatosInvalidos("Elija un proveedor.")
+    proveedor = repo_proveedores.obtener(conexion, proveedor_id)
+    if proveedor is None:
+        raise DatosInvalidos("Ese proveedor ya no existe. Se actualizó la lista.")
+    return proveedor
+
+
+def _ids_de_productos(conexion: sqlite3.Connection, producto_ids: list[int]) -> list[int]:
+    ids = [i for i in producto_ids if _es_id(i)]
+    if not ids or len(ids) != len(producto_ids):
+        raise DatosInvalidos("Seleccione los productos.")
+    if len(repo_proveedores.productos_existentes(conexion, ids)) != len(set(ids)):
+        raise DatosInvalidos("Uno de los productos ya no existe. Se actualizó la lista.")
+    return ids
+
+
+def crear_proveedor(
+    conexion: sqlite3.Connection, usuario: Usuario | None, nombre: str, telefono: str = ""
+) -> Proveedor:
+    """Un proveedor nuevo (fase 33). Cualquier empleado con sesión, como los productos (D-038).
+
+    Raises:
+        DatosInvalidos: nombre vacío, demasiado largo o repetido (sin distinguir mayúsculas).
+    """
+    from .auth import exigir_sesion
+
+    exigir_sesion(usuario, "crear proveedores")
+    with transaccion(conexion):
+        return repo_proveedores.crear(conexion, *_datos_de_proveedor(nombre, telefono))
+
+
+def editar_proveedor(
+    conexion: sqlite3.Connection,
+    usuario: Usuario | None,
+    proveedor_id: int,
+    nombre: str,
+    telefono: str = "",
+) -> None:
+    from .auth import exigir_sesion
+
+    exigir_sesion(usuario, "cambiar proveedores")
+    with transaccion(conexion):
+        _proveedor_existente(conexion, proveedor_id)
+        repo_proveedores.editar(conexion, proveedor_id, *_datos_de_proveedor(nombre, telefono))
+
+
+def eliminar_proveedor(conexion: sqlite3.Connection, usuario: Usuario | None, proveedor_id: int) -> None:
+    """Borra el proveedor. Sus productos se quedan, sin él; no se borra ninguno."""
+    from .auth import exigir_sesion
+
+    exigir_sesion(usuario, "borrar proveedores")
+    with transaccion(conexion):
+        _proveedor_existente(conexion, proveedor_id)
+        repo_proveedores.eliminar(conexion, proveedor_id)
+
+
+def vinculos_de_proveedores(conexion: sqlite3.Connection) -> list[tuple[int, int]]:
+    """Los pares (producto, proveedor) de todo el catálogo activo, en una sola consulta: la
+    pantalla Productos los cruza con su lista sin preguntar producto por producto (fase 23)."""
+    return repo_proveedores.vinculos(conexion)
+
+
+def fijar_proveedores_de(
+    conexion: sqlite3.Connection,
+    usuario: Usuario | None,
+    producto_id: int,
+    proveedor_ids: list[int],
+) -> None:
+    """Deja a un producto con exactamente esos proveedores (los del formulario); [] lo deja sin
+    ninguno."""
+    from .auth import exigir_sesion
+
+    exigir_sesion(usuario, "cambiar los proveedores de un producto")
+    if not isinstance(proveedor_ids, list) or not all(_es_id(p) for p in proveedor_ids):
+        raise DatosInvalidos("Elija los proveedores de la lista.")
+    with transaccion(conexion):
+        _ids_de_productos(conexion, [producto_id])
+        for proveedor_id in set(proveedor_ids):
+            _proveedor_existente(conexion, proveedor_id)
+        repo_proveedores.fijar_de_producto(conexion, producto_id, proveedor_ids)
+
+
+def vincular_proveedor(
+    conexion: sqlite3.Connection,
+    usuario: Usuario | None,
+    producto_ids: list[int],
+    proveedor_id: int,
+    quitar: bool = False,
+) -> None:
+    """Agrega un proveedor a varios productos de una vez, o se lo quita con `quitar`.
+
+    No toca los otros proveedores de cada producto: agregar "Coca Cola" a diez bebidas no les
+    quita el mayorista que ya tenían.
+    """
+    from .auth import exigir_sesion
+
+    exigir_sesion(usuario, "cambiar los proveedores de los productos")
+    with transaccion(conexion):
+        ids = _ids_de_productos(conexion, producto_ids)
+        _proveedor_existente(conexion, proveedor_id)
+        if quitar:
+            repo_proveedores.desvincular(conexion, ids, proveedor_id)
+        else:
+            repo_proveedores.vincular(conexion, ids, proveedor_id)
 
 
 #: Cuántos días de ventas ordenan los accesos rápidos por peso (fase 31).

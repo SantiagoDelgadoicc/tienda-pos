@@ -1557,6 +1557,33 @@ escanear o al cargar.
 
 ---
 
+## D-045 — Proveedores de cada producto
+
+*2026-12-13.* **Estado:** construida (fase 33 de `PLAN.md`), sin instalar. **Decide:** Santiago,
+a partir de un pedido del cliente (el del 2026-12-12, punto 5 de D-044).
+
+**Decisión.**
+
+1. **Una lista de proveedores** (tabla `proveedor`), no un texto en el producto: "Coca Cola" y
+   "cocacola" no pueden ser dos.
+2. **Muchos a muchos** (Santiago): un proveedor trae varios productos y un producto puede venir de
+   varios proveedores. Los pares viven en `producto_proveedor`.
+3. **El informe de reposición sigue agrupado por categoría**, con el proveedor en una columna
+   (Santiago).
+4. Se agrega o quita un proveedor **a varios productos de una vez**, como la categoría, sin tocar
+   los otros proveedores de cada uno: el catálogo real tiene unos dos mil productos.
+5. **El teléfono, opcional**, lo agregó Claude: es lo que hace útil la hoja al llamar para pedir.
+   Si no sirve, se deja vacío.
+6. Cualquier empleado con sesión, como el resto de Productos (D-038).
+
+**Fuera de alcance.** El "pago a proveedor" de Efectivo (D-036) sigue con el nombre escrito a mano;
+unirlo a esta lista queda abierto.
+
+**Consecuencias.** Esquema 10, con migración de la base de la tienda: se prueba antes con una
+copia del respaldo real, junto con la 9. Protocolo 12, con las fases 29, 31 y 32.
+
+---
+
 ## D-044 — Categorías de productos e informe de reposición
 
 *2026-12-12.* **Estado:** construida (fase 32 de `PLAN.md`), sin instalar. **Decide:** Santiago, a
@@ -1578,7 +1605,8 @@ retirada el 2026-09-14 porque el cliente dijo entonces que no le interesaba.
    que ya existen. Lo cambia cualquier empleado: solo cambia un informe.
 4. **El informe es un PDF para imprimir** (Santiago), agrupado por categoría y sin los productos
    por peso.
-5. **Los proveedores quedan por decidir** ("Decisiones pendientes" en `PLAN.md`).
+5. **Los proveedores quedan por decidir** ("Decisiones pendientes" en `PLAN.md`). *Decididos el
+   2026-12-13: D-045.*
 
 **Riesgo.** El informe es tan bueno como el stock cargado: hoy se corrige a mano sin historial
 (D-018 sin construir) y cualquier empleado lo cambia (D-038).

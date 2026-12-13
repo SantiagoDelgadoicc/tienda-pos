@@ -155,7 +155,8 @@ Pedido el 2026-12-12 (fase 32, D-044), el mismo día:
 - **Un documento con los productos que tienen poco stock o no tienen**, cuánto queda de cada uno
   y **sus proveedores**. **Un campo de stock mínimo en la ficha de cada producto** (lo dijo el
   cliente); que el vacío use uno general, y el PDF para imprimir, lo decidió Santiago. **Los
-  proveedores quedaron por decidir** (ver "Decisiones pendientes" en `PLAN.md`).
+  proveedores** los decidió Santiago el 2026-12-13 (fase 33, D-045): una lista, **varios por
+  producto y varios productos por proveedor**, en una columna del informe agrupado por categoría.
 - **Una categoría en los productos.** Reabre la "familia" retirada el 2026-09-14 (ver 3.3).
 
 Pedido el 2026-12-12 (fase 31), con una foto de la pantalla de venta:
@@ -344,7 +345,7 @@ src/tienda_pos/
     movimiento.py         duraciones, curvas y animaciones compartidas
   utils/                  dinero, códigos de barras, lector, sonido, registro
 tools/                    construir, icono, capturas, acceso directo
-tests/                    899 pruebas
+tests/                    937 pruebas
 ```
 
 **Regla dura: `services/` y `domain/` no importan nada de Qt.** Así la lógica de negocio se
@@ -381,7 +382,7 @@ python main.py                        # ejecutar
 python main.py --verificar            # arrancar sin interfaz y comprobar que todo va bien
 python main.py --demo                 # con el catálogo y los usuarios de ejemplo, en una base vacía
 python main.py --reiniciar-admin      # recuperar un administrador; solo en el PC de la base
-pytest                                # pruebas (899, cuatro minutos)
+pytest                                # pruebas (937, cuatro minutos)
 pytest --cov=tienda_pos               # con cobertura
 
 python tools/construir.py             # empaquetar PuntoYFamaCaja.exe

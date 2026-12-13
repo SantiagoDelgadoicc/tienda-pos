@@ -30,13 +30,17 @@ from PySide6.QtWidgets import (
 )
 
 from ..domain.errors import ErrorDominio, ProductoDeBaja, ProductoNoEncontrado
-from ..domain.models import Categoria, Producto, Usuario
+from ..domain.models import Categoria, Producto, Proveedor, Usuario
 from ..red.sesion import Sesion
 from ..utils.money import formatear_clp, formatear_peso, parsear_clp
 from . import dialogos, movimiento, tablas
+from .proveedores_dialogo import DialogoElegirProveedores, DialogoProveedores, nombres_de
 
-_COLUMNAS = ("Código de barras", "Producto", "Precio", "Stock", "Categoría")
+_COLUMNAS = ("Código de barras", "Producto", "Precio", "Stock", "Categoría", "Proveedores")
 COL_CATEGORIA = 4
+COL_PROVEEDORES = 5
+#: Cuántas letras de los proveedores caben en su columna antes de acortarlos.
+_LARGO_PROVEEDORES = 30
 
 #: En los selectores de categoría, la opción de no tener ninguna (fase 32).
 SIN_CATEGORIA = "(Sin categoría)"
@@ -53,9 +57,16 @@ class DialogoProducto(QDialog):
         producto: Producto | None = None,
         categorias: list[Categoria] | None = None,
         minimo_general: int = 5,
+        proveedores: list[Proveedor] | None = None,
+        proveedor_ids: list[int] | None = None,
+        crear_proveedor: Callable[[str], Proveedor | None] | None = None,
     ) -> None:
         super().__init__(padre)
         movimiento.aparecer_al_abrir(self)
+        self._proveedores = list(proveedores or [])
+        self._proveedores_al_abrir = list(proveedor_ids or [])
+        self._proveedores_elegidos = list(self._proveedores_al_abrir)
+        self._crear_proveedor = crear_proveedor
         self._producto = producto
         self.setWindowTitle("Editar producto" if producto else "Nuevo producto")
         self.setMinimumWidth(430)
@@ -97,6 +108,19 @@ class DialogoProducto(QDialog):
         )
         columna.addWidget(self.campo_categoria)
 
+        # Proveedores (fase 33): pueden ser varios; se marcan en una lista aparte.
+        columna.addWidget(QLabel("Proveedores"))
+        fila_proveedores = QHBoxLayout()
+        self.texto_proveedores = QLabel()
+        self.texto_proveedores.setWordWrap(True)
+        fila_proveedores.addWidget(self.texto_proveedores, stretch=1)
+        self.boton_proveedores = QPushButton("Elegir…")
+        self.boton_proveedores.setAutoDefault(False)
+        self.boton_proveedores.clicked.connect(self._elegir_proveedores)
+        fila_proveedores.addWidget(self.boton_proveedores)
+        columna.addLayout(fila_proveedores)
+        self._pintar_proveedores()
+
         self.rotulo_stock = QLabel("Stock")
         columna.addWidget(self.rotulo_stock)
         self.campo_stock = QLineEdit(str(producto.stock) if producto else "0")
@@ -137,6 +161,21 @@ class DialogoProducto(QDialog):
         # Al crear, el foco va al código porque lo normal es escanearlo. Al editar va al
         # precio, porque cambiar precios es el 90% de las ediciones reales.
         (self.campo_precio if producto else self.campo_codigo).setFocus()
+
+    def _pintar_proveedores(self) -> None:
+        nombres = nombres_de(self._proveedores, self._proveedores_elegidos)
+        self.texto_proveedores.setText(", ".join(nombres) if nombres else "Ninguno")
+
+    def _elegir_proveedores(self) -> None:
+        dialogo = DialogoElegirProveedores(
+            self._proveedores, self._proveedores_elegidos, self._crear_proveedor, self
+        )
+        accepted = dialogo.exec()
+        # Los que se crearon ahí existen aunque se cancele: la lista los tiene que conocer.
+        self._proveedores = sorted(dialogo.proveedores, key=lambda v: v.nombre.casefold())
+        if accepted:
+            self._proveedores_elegidos = dialogo.elegidos
+        self._pintar_proveedores()
 
     def _rotular(self, por_peso: bool) -> None:
         """Los rótulos dicen en qué unidad va cada número, que es lo fácil de confundir.
@@ -199,6 +238,13 @@ class DialogoProducto(QDialog):
     def categoria(self) -> str:
         """El nombre elegido o escrito; vacío si es "(Sin categoría)"."""
         return texto_de_categoria(self.campo_categoria)
+
+    @property
+    def proveedor_ids(self) -> list[int] | None:
+        """Los proveedores marcados; None si no cambiaron desde que se abrió."""
+        if set(self._proveedores_elegidos) == set(self._proveedores_al_abrir):
+            return None
+        return list(self._proveedores_elegidos)
 
     @property
     def stock_minimo(self) -> int | None:
@@ -449,6 +495,9 @@ class ProductosView(QWidget):
         #: Las categorías (fase 32) y el mínimo de stock que pinta en rojo y lleva al informe.
         self._categorias: list[Categoria] = []
         self._stock_minimo = 5
+        #: Los proveedores (fase 33) y los de cada producto, por id de producto.
+        self._proveedores: list[Proveedor] = []
+        self._proveedores_de: dict[int, list[int]] = {}
         #: Pide el PIN de un administrador para una acción (lo pone la ventana). Productos es
         #: de todos (D-038), pero el recargo cambia lo que pagan los clientes.
         self.autorizar_admin: Callable[[str], Usuario | None] = lambda _accion: None
@@ -490,6 +539,7 @@ class ProductosView(QWidget):
             ("Editar", self.editar),
             ("Stock", self.ajustar_stock),
             ("Categoría", self.cambiar_categoria),
+            ("Proveedores", self.administrar_proveedores),
         ):
             boton = QPushButton(texto)
             # Dar de alta es la acción de la pantalla: va rellena y las demás de
@@ -524,9 +574,17 @@ class ProductosView(QWidget):
         cabecera.setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
         cabecera.setSectionResizeMode(3, QHeaderView.ResizeMode.ResizeToContents)
         cabecera.setSectionResizeMode(COL_CATEGORIA, QHeaderView.ResizeMode.ResizeToContents)
+        cabecera.setSectionResizeMode(COL_PROVEEDORES, QHeaderView.ResizeMode.ResizeToContents)
         tablas.alinear_cabeceras(
             self.tabla,
-            (tablas.IZQUIERDA, tablas.IZQUIERDA, tablas.DERECHA, tablas.CENTRO, tablas.IZQUIERDA),
+            (
+                tablas.IZQUIERDA,
+                tablas.IZQUIERDA,
+                tablas.DERECHA,
+                tablas.CENTRO,
+                tablas.IZQUIERDA,
+                tablas.IZQUIERDA,
+            ),
         )
         columna.addWidget(self.tabla, stretch=1)
         columna.addLayout(self._fila_recargo())
@@ -558,6 +616,11 @@ class ProductosView(QWidget):
         try:
             self._categorias = self._sesion.listar_categorias()
             self._stock_minimo = self._sesion.stock_minimo()
+            self._proveedores = self._sesion.listar_proveedores()
+            vinculos: dict[int, list[int]] = {}
+            for producto_id, proveedor_id in self._sesion.vinculos_de_proveedores():
+                vinculos.setdefault(producto_id, []).append(proveedor_id)
+            self._proveedores_de = vinculos
         except ErrorDominio:
             pass  # se quedan las de antes: la lista de productos sigue sirviendo
         self._pintar_filtro_categoria()
@@ -624,6 +687,9 @@ class ProductosView(QWidget):
     def _nombres_de_categoria(self) -> dict[int, str]:
         return {c.id: c.nombre for c in self._categorias if c.id is not None}
 
+    def _texto_proveedores(self, producto: Producto) -> str:
+        return ", ".join(nombres_de(self._proveedores, self._proveedores_de.get(producto.id, [])))
+
     def _pintar_filtro_categoria(self) -> None:
         """Rehace el filtro conservando lo elegido, si sigue existiendo."""
         elegido = self.filtro_categoria.currentData()
@@ -657,6 +723,7 @@ class ProductosView(QWidget):
             or texto in p.codigo_barras.lower()
             or (p.es_cigarro and texto in "cigarro")
             or texto in nombres.get(p.categoria_id, "").lower()
+            or texto in self._texto_proveedores(p).lower()
         ]
 
     def _pintar(self) -> None:
@@ -704,6 +771,15 @@ class ProductosView(QWidget):
                 self.tabla.setItem(
                     fila, COL_CATEGORIA, QTableWidgetItem(nombres.get(producto.categoria_id, ""))
                 )
+                # Acortado: con tres o cuatro proveedores la columna le quitaría el ancho al
+                # nombre del producto. Completo, en el texto de ayuda y en el formulario.
+                texto = self._texto_proveedores(producto)
+                celda = QTableWidgetItem(
+                    texto if len(texto) <= _LARGO_PROVEEDORES else texto[: _LARGO_PROVEEDORES - 1] + "…"
+                )
+                if celda.text() != texto:
+                    celda.setToolTip(texto)
+                self.tabla.setItem(fila, COL_PROVEEDORES, celda)
 
         total = len(self._productos)
         mostrados = len(visibles)
@@ -733,7 +809,11 @@ class ProductosView(QWidget):
 
     def crear(self) -> None:
         dialogo = DialogoProducto(
-            self, categorias=self._categorias, minimo_general=self._stock_minimo
+            self,
+            categorias=self._categorias,
+            minimo_general=self._stock_minimo,
+            proveedores=self._proveedores,
+            crear_proveedor=self._crear_proveedor,
         )
         if not dialogo.exec():
             return
@@ -769,6 +849,7 @@ class ProductosView(QWidget):
                 return
         if self._poner_categoria([creado], getattr(dialogo, "categoria", None)):
             self._poner_minimo(creado, dialogo)
+            self._poner_proveedores(creado, dialogo)
         self.recargar()
 
     def _categoria_por_nombre(self, nombre: str) -> int | None:
@@ -808,6 +889,40 @@ class ProductosView(QWidget):
         except ErrorDominio as error:
             dialogos.mostrar_error(self, str(error))
 
+    def _crear_proveedor(self, nombre: str) -> Proveedor | None:
+        """Da de alta un proveedor desde el formulario de un producto (fase 33)."""
+        try:
+            nuevo = self._sesion.crear_proveedor(self.usuario, nombre)
+        except ErrorDominio as error:
+            dialogos.mostrar_error(self, str(error))
+            return None
+        self._proveedores.append(nuevo)
+        return nuevo
+
+    def _poner_proveedores(self, producto: Producto, dialogo) -> None:
+        """Guarda los proveedores marcados en el formulario, si cambiaron (fase 33)."""
+        ids = getattr(dialogo, "proveedor_ids", None)
+        if ids is None or producto.id is None:
+            return
+        try:
+            self._sesion.fijar_proveedores_de(self.usuario, producto.id, ids)
+        except ErrorDominio as error:
+            dialogos.mostrar_error(self, str(error))
+
+    def administrar_proveedores(self) -> None:
+        """La lista de proveedores, y ponérselos o quitárselos a los productos marcados."""
+        marcados = self.tabla.selectionModel().selectedRows()
+        elegidos = self._seleccionados() if marcados else []
+        dialogo = DialogoProveedores(self._sesion, self.usuario, elegidos, self)
+        dialogo.exec()
+        if not dialogo.hubo_cambios:
+            return
+        codigos = {p.codigo_barras for p in elegidos}
+        self.recargar()
+        for fila, producto in enumerate(self._visibles()):
+            if producto.codigo_barras in codigos:
+                self.tabla.selectRow(fila)
+
     def _al_dia(self, producto: Producto) -> Producto | None:
         """El producto como está ahora en la base, no como se cargó la lista.
 
@@ -837,7 +952,13 @@ class ProductosView(QWidget):
             return
 
         dialogo = DialogoProducto(
-            self, producto, categorias=self._categorias, minimo_general=self._stock_minimo
+            self,
+            producto,
+            categorias=self._categorias,
+            minimo_general=self._stock_minimo,
+            proveedores=self._proveedores,
+            proveedor_ids=self._proveedores_de.get(producto.id, []),
+            crear_proveedor=self._crear_proveedor,
         )
         if not dialogo.exec():
             return
@@ -858,6 +979,7 @@ class ProductosView(QWidget):
             return
         if self._poner_categoria([producto], getattr(dialogo, "categoria", None)):
             self._poner_minimo(producto, dialogo)
+            self._poner_proveedores(producto, dialogo)
         self.recargar()
 
     def ajustar_stock(self) -> None:
@@ -1005,7 +1127,20 @@ class ProductosView(QWidget):
             )
             return
         try:
-            ruta = informe_reposicion.generar_pdf(productos, self._nombres_de_categoria(), minimo)
+            vinculos: dict[int, list[int]] = {}
+            for producto_id, proveedor_id in self._sesion.vinculos_de_proveedores():
+                vinculos.setdefault(producto_id, []).append(proveedor_id)
+            self._proveedores = self._sesion.listar_proveedores()
+        except ErrorDominio as error:
+            dialogos.mostrar_error(self, str(error))
+            return
+        proveedores = {
+            p.id: nombres_de(self._proveedores, vinculos.get(p.id, [])) for p in productos
+        }
+        try:
+            ruta = informe_reposicion.generar_pdf(
+                productos, self._nombres_de_categoria(), minimo, proveedores=proveedores
+            )
         except OSError as error:
             dialogos.mostrar_error(self, f"No se pudo guardar el informe.\n\n{error}")
             return

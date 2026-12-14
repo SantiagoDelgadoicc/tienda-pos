@@ -40,6 +40,7 @@ from .consulta_view import ConsultaView
 from .efectivo_view import EfectivoView, pedir_apertura
 from .login_dialog import DialogoLogin
 from .productos_view import ProductosView
+from .proveedores_view import ProveedoresView
 from .usuarios_view import UsuariosView
 from .reportes_view import ReportesView
 from .venta_view import VentaView
@@ -50,6 +51,7 @@ _CABECERAS = {
     "consulta": ("Consulta de precio", "Para mirar un precio sin abrir una venta."),
     "efectivo": ("Efectivo", "Abrir la caja, lo que entra y sale del cajón, y el cierre."),
     "productos": ("Productos", "El catálogo completo de la tienda."),
+    "proveedores": ("Proveedores", "Quién trae cada producto y cómo contactarlo."),
     "reportes": ("Ventas del día", "Lo que se vendió hoy, venta por venta."),
     "cierre": ("Ventas por caja", "El cierre diario: lo vendido en una caja, por medio de pago y por empleado."),
     "usuarios": ("Usuarios", "Un usuario por empleado, cada uno con su PIN."),
@@ -143,6 +145,7 @@ class VentanaPrincipal(QMainWindow):
         self.vista_venta = VentaView(self._sesion)
         self.vista_consulta = ConsultaView(self._sesion)
         self.vista_productos = ProductosView(self._sesion)
+        self.vista_proveedores = ProveedoresView(self._sesion)
         self.vista_reportes = ReportesView(self._sesion)
         self.vista_cierre = CierreView(self._sesion)
         self.vista_usuarios = UsuariosView(self._sesion)
@@ -162,6 +165,7 @@ class VentanaPrincipal(QMainWindow):
             self.vista_consulta,
             self.vista_efectivo,
             self.vista_productos,
+            self.vista_proveedores,
             self.vista_reportes,
             self.vista_cierre,
             self.vista_usuarios,
@@ -173,6 +177,8 @@ class VentanaPrincipal(QMainWindow):
         self.vista_consulta.salir_solicitado.connect(self.mostrar_venta)
         self.vista_productos.salir_solicitado.connect(self.mostrar_venta)
         self.vista_productos.resumen_cambiado.connect(self._resumen_de_productos)
+        self.vista_proveedores.salir_solicitado.connect(self.mostrar_venta)
+        self.vista_proveedores.resumen_cambiado.connect(self._resumen_de_proveedores)
         self.vista_reportes.salir_solicitado.connect(self.mostrar_venta)
         self.vista_reportes.cierre_solicitado.connect(self.mostrar_cierre)
         self.vista_cierre.salir_solicitado.connect(self.mostrar_venta)
@@ -252,6 +258,7 @@ class VentanaPrincipal(QMainWindow):
             "consulta": self.mostrar_consulta,
             "efectivo": self.mostrar_efectivo,
             "productos": self.mostrar_productos,
+            "proveedores": self.mostrar_proveedores,
             "reportes": self.mostrar_reportes,
             "cierre": self.mostrar_cierre,
             "usuarios": self.mostrar_usuarios,
@@ -264,6 +271,10 @@ class VentanaPrincipal(QMainWindow):
         """Refleja en la cabecera cuántos productos hay, mientras se esté mirando esa
         pantalla. Filtrar el catálogo cambia el subtítulo en vivo."""
         if self.pantallas.currentWidget() is self.vista_productos:
+            self.subtitulo_pantalla.setText(texto)
+
+    def _resumen_de_proveedores(self, texto: str) -> None:
+        if self.pantallas.currentWidget() is self.vista_proveedores:
             self.subtitulo_pantalla.setText(texto)
 
     def _resumen_de_usuarios(self, texto: str) -> None:
@@ -312,6 +323,14 @@ class VentanaPrincipal(QMainWindow):
         # cuántos productos hay y la cabecera solo lo recoge si ya está mostrándola.
         self._ir_a("productos", self.vista_productos)
         self.vista_productos.recargar()
+
+    def mostrar_proveedores(self) -> None:
+        """Proveedores (fase 34). De cualquier empleado, como Productos (D-038)."""
+        if self.usuario is None:
+            return
+        self.vista_proveedores.usuario = self.usuario
+        self._ir_a("proveedores", self.vista_proveedores)
+        self.vista_proveedores.recargar()
 
     def mostrar_reportes(self) -> None:
         if self._asegurar_admin("ver las ventas del día") is None:
@@ -511,6 +530,7 @@ class VentanaPrincipal(QMainWindow):
         self._actualizar_reloj()
         self.vista_venta.repintar()
         self.vista_productos.repintar()
+        self.vista_proveedores.repintar()
         self.vista_usuarios.repintar()
         self.vista_reportes.repintar()
         self.vista_cierre.repintar()
@@ -524,6 +544,7 @@ class VentanaPrincipal(QMainWindow):
         self.vista_efectivo.usuario = usuario
         # Si se cambia de usuario con Productos a la vista, lo que se cree después es del nuevo.
         self.vista_productos.usuario = usuario
+        self.vista_proveedores.usuario = usuario
         self.barra_lateral.establecer_usuario(usuario, self._sesion.caja)
 
     def _actualizar_reloj(self) -> None:

@@ -102,11 +102,26 @@ class Sesion(ABC):
     def listar_proveedores(self) -> list[Proveedor]: ...
 
     @abstractmethod
-    def crear_proveedor(self, usuario: Usuario | None, nombre: str, telefono: str = "") -> Proveedor: ...
+    def crear_proveedor(
+        self,
+        usuario: Usuario | None,
+        nombre: str,
+        telefono: str = "",
+        contacto: str = "",
+        correo: str = "",
+        descripcion: str = "",
+    ) -> Proveedor: ...
 
     @abstractmethod
     def editar_proveedor(
-        self, usuario: Usuario | None, proveedor_id: int, nombre: str, telefono: str = ""
+        self,
+        usuario: Usuario | None,
+        proveedor_id: int,
+        nombre: str,
+        telefono: str = "",
+        contacto: str = "",
+        correo: str = "",
+        descripcion: str = "",
     ) -> None: ...
 
     @abstractmethod
@@ -118,6 +133,11 @@ class Sesion(ABC):
     @abstractmethod
     def fijar_proveedores_de(
         self, usuario: Usuario | None, producto_id: int, proveedor_ids: list[int]
+    ) -> None: ...
+
+    @abstractmethod
+    def fijar_productos_de_proveedor(
+        self, usuario: Usuario | None, proveedor_id: int, producto_ids: list[int]
     ) -> None: ...
 
     @abstractmethod
@@ -378,14 +398,33 @@ class SesionLocal(Sesion):
         return catalogo.listar_proveedores(self._conexion)
 
     @_serializado
-    def crear_proveedor(self, usuario: Usuario | None, nombre: str, telefono: str = "") -> Proveedor:
-        return catalogo.crear_proveedor(self._conexion, usuario, nombre, telefono)
+    def crear_proveedor(
+        self,
+        usuario: Usuario | None,
+        nombre: str,
+        telefono: str = "",
+        contacto: str = "",
+        correo: str = "",
+        descripcion: str = "",
+    ) -> Proveedor:
+        return catalogo.crear_proveedor(
+            self._conexion, usuario, nombre, telefono, contacto, correo, descripcion
+        )
 
     @_serializado
     def editar_proveedor(
-        self, usuario: Usuario | None, proveedor_id: int, nombre: str, telefono: str = ""
+        self,
+        usuario: Usuario | None,
+        proveedor_id: int,
+        nombre: str,
+        telefono: str = "",
+        contacto: str = "",
+        correo: str = "",
+        descripcion: str = "",
     ) -> None:
-        return catalogo.editar_proveedor(self._conexion, usuario, proveedor_id, nombre, telefono)
+        return catalogo.editar_proveedor(
+            self._conexion, usuario, proveedor_id, nombre, telefono, contacto, correo, descripcion
+        )
 
     @_serializado
     def eliminar_proveedor(self, usuario: Usuario | None, proveedor_id: int) -> None:
@@ -400,6 +439,14 @@ class SesionLocal(Sesion):
         self, usuario: Usuario | None, producto_id: int, proveedor_ids: list[int]
     ) -> None:
         return catalogo.fijar_proveedores_de(self._conexion, usuario, producto_id, proveedor_ids)
+
+    @_serializado
+    def fijar_productos_de_proveedor(
+        self, usuario: Usuario | None, proveedor_id: int, producto_ids: list[int]
+    ) -> None:
+        return catalogo.fijar_productos_de_proveedor(
+            self._conexion, usuario, proveedor_id, producto_ids
+        )
 
     @_serializado
     def vincular_proveedor(

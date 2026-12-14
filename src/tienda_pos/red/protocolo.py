@@ -56,7 +56,7 @@ _FORMATO_FECHA_HORA = "%Y-%m-%d %H:%M:%S"
 #: `crear_producto` acepta `reactivar`, que un servidor de la 11 rechazaría. En la misma 12,
 #: que todavía no se había instalado, la fase 31 añade `productos_por_peso` y la fase 32 las
 #: categorías y el informe de reposición (el producto trae `categoria_id` y `stock_minimo`), y la
-#: fase 33 los proveedores.
+#: fase 33 los proveedores, con su ficha de contacto desde la fase 34.
 VERSION_PROTOCOLO = 12
 
 
@@ -85,7 +85,15 @@ def de_categoria(c: Categoria) -> dict[str, Any]:
 
 
 def de_proveedor(v: Proveedor) -> dict[str, Any]:
-    return {"id": v.id, "nombre": v.nombre, "telefono": v.telefono, "productos": v.productos}
+    return {
+        "id": v.id,
+        "nombre": v.nombre,
+        "telefono": v.telefono,
+        "contacto": v.contacto,
+        "correo": v.correo,
+        "descripcion": v.descripcion,
+        "productos": v.productos,
+    }
 
 
 def de_usuario(u: Usuario) -> dict[str, Any]:
@@ -168,6 +176,9 @@ def a_proveedor(d: dict[str, Any]) -> Proveedor:
         id=d["id"],
         nombre=d["nombre"],
         telefono=d.get("telefono", ""),
+        contacto=d.get("contacto", ""),
+        correo=d.get("correo", ""),
+        descripcion=d.get("descripcion", ""),
         productos=d.get("productos", 0),
     )
 

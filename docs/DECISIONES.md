@@ -1557,6 +1557,32 @@ escanear o al cargar.
 
 ---
 
+## D-046 — Pantalla Proveedores, ficha de contacto e informe más formal
+
+*2026-12-14.* **Estado:** construida (fase 34 de `PLAN.md`), sin instalar. **Decide:** Santiago.
+
+**Contexto.** Al ver el informe de la fase 33, Santiago pidió que fuera más profesional, que
+tuviera la información de contacto de los proveedores, y una pantalla propia de proveedores donde
+llenarla y marcar desde ahí los productos de cada uno.
+
+**Decisión.**
+
+1. **La ficha del proveedor** suma persona de contacto, correo y una descripción libre a lo que
+   había (nombre y teléfono). Todo opcional menos el nombre. Qué campos, lo eligió Claude: los que
+   sirven para hacer un pedido.
+2. **Una pantalla en la barra lateral**, "Proveedores", para cualquier empleado como Productos
+   (D-038). Desde ella se marca qué productos trae cada proveedor; el botón de Productos sigue para
+   agregar un proveedor a muchos productos marcados en la lista.
+3. **El informe** lleva el logotipo, un resumen en cifras, una tabla por categoría que repite su
+   cabecera al cambiar de página, el número de página en cada hoja y, al final, **la ficha de cada
+   proveedor que aparece**, con cuántos productos suyos hay que reponer. Sigue agrupado por
+   categoría (D-045).
+
+**Consecuencias.** Las columnas nuevas van en la migración 10, que no se ha instalado en la tienda.
+Protocolo 12, con las fases 29 y 31 a 33.
+
+---
+
 ## D-045 — Proveedores de cada producto
 
 *2026-12-13.* **Estado:** construida (fase 33 de `PLAN.md`), sin instalar. **Decide:** Santiago,

@@ -610,7 +610,7 @@ QListView#listaNombres::item:selected {{
     color: {p.acento_fuerte};
 }}
 
-QLineEdit, QSpinBox {{
+QLineEdit, QSpinBox, QPlainTextEdit#campoDescripcion {{
     background-color: {p.superficie};
     border: 1px solid {p.borde_fuerte};
     border-radius: {RADIO_PEQUENO}px;
@@ -618,7 +618,7 @@ QLineEdit, QSpinBox {{
     font-size: 15px;
     color: {p.texto};
 }}
-QLineEdit:focus, QSpinBox:focus {{
+QLineEdit:focus, QSpinBox:focus, QPlainTextEdit#campoDescripcion:focus {{
     border: 1px solid {p.acento};
 }}
 QLineEdit:disabled, QSpinBox:disabled {{

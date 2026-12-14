@@ -209,6 +209,10 @@ deshizo con un `git revert`. **El efectivo se cobra exacto.**
 - Rubro asumido para el catálogo demo: almacén / minimarket.
 - Reportes mínimos: ventas del día.
 - Descuento manual aplicable a la venta entera o a un producto concreto.
+- **Proveedores, desde el 2026-12-14 (D-046):** una pantalla propia en la barra lateral, con la
+  ficha de contacto de cada proveedor (contacto, teléfono, correo y descripción) y los productos
+  que trae, para cualquier empleado. El informe de reposición se rehízo más formal y termina con
+  esas fichas.
 - **Productos, desde el 2026-10-05 (D-038):** cualquier usuario con sesión hace en Productos lo
   mismo que el administrador —crear, cambiar precio y stock, dar de baja, ver pendientes— sin PIN.
   Se aceptó el riesgo de que hoy no queda rastro de quién cambió qué (D-018, sin construir).
@@ -340,13 +344,15 @@ src/tienda_pos/
     estilos.py            paletas, radios, sombras y la hoja de estilos entera
     barra_lateral.py      la navegación
     usuarios_view.py      usuarios por empleado y el PIN generado (D-032)
+    proveedores_view.py   proveedores: ficha de contacto y productos de cada uno (D-046)
+    informe_reposicion.py el PDF de lo que hay que reponer (D-044 a D-046)
     cierre_view.py        cierre diario por caja (D-035)
     efectivo_view.py      arqueo: abrir la caja, retiros y pagos, cerrar contando (D-036)
     iconos.py             los iconos, dibujados con QPainter
     movimiento.py         duraciones, curvas y animaciones compartidas
   utils/                  dinero, códigos de barras, lector, sonido, registro
 tools/                    construir, icono, capturas, acceso directo
-tests/                    938 pruebas
+tests/                    975 pruebas
 ```
 
 **Regla dura: `services/` y `domain/` no importan nada de Qt.** Así la lógica de negocio se
@@ -383,7 +389,7 @@ python main.py                        # ejecutar
 python main.py --verificar            # arrancar sin interfaz y comprobar que todo va bien
 python main.py --demo                 # con el catálogo y los usuarios de ejemplo, en una base vacía
 python main.py --reiniciar-admin      # recuperar un administrador; solo en el PC de la base
-pytest                                # pruebas (938, cuatro minutos)
+pytest                                # pruebas (975, cuatro minutos)
 pytest --cov=tienda_pos               # con cobertura
 
 python tools/construir.py             # empaquetar PuntoYFamaCaja.exe

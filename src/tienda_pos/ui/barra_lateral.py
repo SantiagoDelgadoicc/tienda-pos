@@ -44,6 +44,8 @@ _PRINCIPALES = (
 )
 _ADMINISTRACION = (
     ("productos", "Productos", "catalogo", "F7"),
+    # Sin tecla: F1 a F12 están tomadas. De todos, como Productos (fase 34).
+    ("proveedores", "Proveedores", "camion", ""),
     ("reportes", "Ventas del día", "informe", "F8"),
     # Sin tecla, como Usuarios: F1 a F12 están tomadas. Se mira una vez al día, al cerrar, y
     # se llega también desde las ventas del día (F8), que es donde el dueño lo va a buscar.

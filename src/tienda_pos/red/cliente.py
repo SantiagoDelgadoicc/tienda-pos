@@ -209,15 +209,37 @@ class SesionRemota(Sesion):
     def listar_proveedores(self) -> list[Proveedor]:
         return [protocolo.a_proveedor(d) for d in self._llamar("listar_proveedores")]
 
-    def crear_proveedor(self, usuario: Usuario | None, nombre: str, telefono: str = "") -> Proveedor:
+    def crear_proveedor(
+        self,
+        usuario: Usuario | None,
+        nombre: str,
+        telefono: str = "",
+        contacto: str = "",
+        correo: str = "",
+        descripcion: str = "",
+    ) -> Proveedor:
         datos = self._llamar(
             "crear_proveedor",
-            {"usuario": self._admin(usuario), "nombre": nombre, "telefono": telefono},
+            {
+                "usuario": self._admin(usuario),
+                "nombre": nombre,
+                "telefono": telefono,
+                "contacto": contacto,
+                "correo": correo,
+                "descripcion": descripcion,
+            },
         )
         return protocolo.a_proveedor(datos)
 
     def editar_proveedor(
-        self, usuario: Usuario | None, proveedor_id: int, nombre: str, telefono: str = ""
+        self,
+        usuario: Usuario | None,
+        proveedor_id: int,
+        nombre: str,
+        telefono: str = "",
+        contacto: str = "",
+        correo: str = "",
+        descripcion: str = "",
     ) -> None:
         self._llamar(
             "editar_proveedor",
@@ -226,6 +248,9 @@ class SesionRemota(Sesion):
                 "proveedor_id": proveedor_id,
                 "nombre": nombre,
                 "telefono": telefono,
+                "contacto": contacto,
+                "correo": correo,
+                "descripcion": descripcion,
             },
         )
 
@@ -246,6 +271,18 @@ class SesionRemota(Sesion):
                 "usuario": self._admin(usuario),
                 "producto_id": producto_id,
                 "proveedor_ids": list(proveedor_ids),
+            },
+        )
+
+    def fijar_productos_de_proveedor(
+        self, usuario: Usuario | None, proveedor_id: int, producto_ids: list[int]
+    ) -> None:
+        self._llamar(
+            "fijar_productos_de_proveedor",
+            {
+                "usuario": self._admin(usuario),
+                "proveedor_id": proveedor_id,
+                "producto_ids": list(producto_ids),
             },
         )
 

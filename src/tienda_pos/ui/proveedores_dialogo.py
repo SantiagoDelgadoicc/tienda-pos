@@ -4,9 +4,12 @@ Un proveedor trae varios productos y un producto puede venir de varios proveedor
 cliente). Hay dos caminos para anotarlo, como con las categorías:
 
 - En el formulario del producto, "Elegir…" marca los proveedores de ese producto.
-- En Productos, el botón "Proveedores" administra la lista (nombre y teléfono) y agrega o quita un
-  proveedor a todos los productos marcados de una vez: el catálogo de la tienda tiene unos mil
-  productos y de a uno no lo cargaría nadie.
+- En Productos, el botón "Proveedores" administra la lista y agrega o quita un proveedor a todos
+  los productos marcados de una vez: el catálogo de la tienda tiene unos mil productos y de a uno
+  no lo cargaría nadie.
+
+Desde la fase 34 hay además una pantalla Proveedores (`proveedores_view.py`) con la ficha de
+contacto de cada uno y la lista de los productos que trae, que se marcan aquí.
 """
 
 from __future__ import annotations
@@ -16,6 +19,7 @@ from collections.abc import Callable
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QCheckBox,
     QDialog,
     QDialogButtonBox,
     QHBoxLayout,
@@ -24,6 +28,7 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QListWidget,
     QListWidgetItem,
+    QPlainTextEdit,
     QPushButton,
     QTableWidget,
     QTableWidgetItem,
@@ -45,28 +50,62 @@ def nombres_de(proveedores: list[Proveedor], ids: list[int]) -> list[str]:
 
 
 class DialogoDatosProveedor(QDialog):
-    """Nombre y teléfono de un proveedor, nuevo o existente."""
+    """La ficha de un proveedor, nuevo o existente: nombre y, opcionales, los datos de contacto
+    que salen en el informe de reposición (fase 34)."""
 
     def __init__(self, padre: QWidget | None = None, proveedor: Proveedor | None = None) -> None:
         super().__init__(padre)
         movimiento.aparecer_al_abrir(self)
         self.setWindowTitle("Editar proveedor" if proveedor else "Nuevo proveedor")
-        self.setMinimumWidth(400)
+        self.setMinimumWidth(520)
+        datos = proveedor or Proveedor(nombre="")
 
         columna = QVBoxLayout(self)
         columna.setContentsMargins(26, 24, 26, 20)
         columna.setSpacing(8)
         columna.addWidget(QLabel("Nombre"))
-        self.campo_nombre = QLineEdit(proveedor.nombre if proveedor else "")
+        self.campo_nombre = QLineEdit(datos.nombre)
+        self.campo_nombre.setPlaceholderText("Distribuidora Central")
         self.campo_nombre.setMaxLength(config.PROVEEDOR_LARGO_MAX)
         columna.addWidget(self.campo_nombre)
-        columna.addWidget(QLabel("Teléfono"))
-        self.campo_telefono = QLineEdit(proveedor.telefono if proveedor else "")
+
+        fila = QHBoxLayout()
+        fila.setSpacing(12)
+        mitad = QVBoxLayout()
+        mitad.setSpacing(8)
+        mitad.addWidget(QLabel("Persona de contacto"))
+        self.campo_contacto = QLineEdit(datos.contacto)
+        self.campo_contacto.setPlaceholderText("Opcional")
+        self.campo_contacto.setMaxLength(config.CONTACTO_LARGO_MAX)
+        mitad.addWidget(self.campo_contacto)
+        fila.addLayout(mitad, stretch=1)
+        mitad = QVBoxLayout()
+        mitad.setSpacing(8)
+        mitad.addWidget(QLabel("Teléfono"))
+        self.campo_telefono = QLineEdit(datos.telefono)
+        self.campo_telefono.setPlaceholderText("Opcional")
         self.campo_telefono.setMaxLength(config.TELEFONO_LARGO_MAX)
-        columna.addWidget(self.campo_telefono)
+        mitad.addWidget(self.campo_telefono)
+        fila.addLayout(mitad, stretch=1)
+        columna.addLayout(fila)
+
+        columna.addWidget(QLabel("Correo"))
+        self.campo_correo = QLineEdit(datos.correo)
+        self.campo_correo.setPlaceholderText("Opcional")
+        self.campo_correo.setMaxLength(config.CORREO_LARGO_MAX)
+        columna.addWidget(self.campo_correo)
+
+        columna.addWidget(QLabel("Descripción"))
+        self.campo_descripcion = QPlainTextEdit(datos.descripcion)
+        self.campo_descripcion.setObjectName("campoDescripcion")
+        self.campo_descripcion.setPlaceholderText("Qué trae, qué día pasa, cómo se le paga… (opcional)")
+        self.campo_descripcion.setTabChangesFocus(True)
+        self.campo_descripcion.setFixedHeight(92)
+        columna.addWidget(self.campo_descripcion)
 
         self.error = QLabel()
         self.error.setObjectName("mensajeError")
+        self.error.setWordWrap(True)
         self.error.hide()
         columna.addWidget(self.error)
 
@@ -83,11 +122,18 @@ class DialogoDatosProveedor(QDialog):
         self.campo_nombre.setFocus()
 
     def _validar(self) -> None:
+        """Lo que se ve a simple vista; el resto (correo, largos, repetidos) lo dice el servicio."""
         if not self.nombre:
             self.error.setText("Escriba el nombre del proveedor.")
-            self.error.show()
+        elif len(self.descripcion) > config.DESCRIPCION_PROVEEDOR_LARGO_MAX:
+            self.error.setText(
+                f"La descripción no puede pasar de {config.DESCRIPCION_PROVEEDOR_LARGO_MAX} "
+                f"caracteres (tiene {len(self.descripcion)})."
+            )
+        else:
+            self.accept()
             return
-        self.accept()
+        self.error.show()
 
     @property
     def nombre(self) -> str:
@@ -96,6 +142,24 @@ class DialogoDatosProveedor(QDialog):
     @property
     def telefono(self) -> str:
         return " ".join(self.campo_telefono.text().split())
+
+    @property
+    def contacto(self) -> str:
+        return " ".join(self.campo_contacto.text().split())
+
+    @property
+    def correo(self) -> str:
+        return self.campo_correo.text().strip()
+
+    @property
+    def descripcion(self) -> str:
+        return self.campo_descripcion.toPlainText().strip()
+
+    @property
+    def ficha(self) -> tuple[str, str, str, str, str]:
+        """En el orden de `crear_proveedor` y `editar_proveedor`: nombre, teléfono, contacto,
+        correo y descripción."""
+        return (self.nombre, self.telefono, self.contacto, self.correo, self.descripcion)
 
 
 class DialogoElegirProveedores(QDialog):
@@ -372,7 +436,7 @@ class DialogoProveedores(QDialog):
         if not dialogo.exec():
             return
         try:
-            nuevo = self._sesion.crear_proveedor(self._usuario, dialogo.nombre, dialogo.telefono)
+            nuevo = self._sesion.crear_proveedor(self._usuario, *dialogo.ficha)
         except ErrorDominio as error:
             dialogos.mostrar_error(self, str(error))
             return
@@ -388,9 +452,7 @@ class DialogoProveedores(QDialog):
         if not dialogo.exec():
             return
         try:
-            self._sesion.editar_proveedor(
-                self._usuario, proveedor.id, dialogo.nombre, dialogo.telefono
-            )
+            self._sesion.editar_proveedor(self._usuario, proveedor.id, *dialogo.ficha)
         except ErrorDominio as error:
             dialogos.mostrar_error(self, str(error))
             return
@@ -436,3 +498,121 @@ class DialogoProveedores(QDialog):
             else f"«{proveedor.nombre}» quedó como proveedor de {productos}."
         )
         self.recargar(elegir=proveedor.id)
+
+
+class DialogoProductosDeProveedor(QDialog):
+    """Marca qué productos trae un proveedor (fase 34), desde la pantalla Proveedores.
+
+    Es el camino inverso al del formulario del producto: el dueño tiene la lista de un proveedor
+    en la mano y marca lo que le compra. La lista es el catálogo activo entero (unos dos mil
+    productos), con los que ya trae primero y un buscador por nombre o código.
+    """
+
+    def __init__(
+        self,
+        proveedor: Proveedor,
+        productos: list[Producto],
+        elegidos: list[int],
+        padre: QWidget | None = None,
+    ) -> None:
+        super().__init__(padre)
+        movimiento.aparecer_al_abrir(self)
+        self.setWindowTitle(f"Productos de {proveedor.nombre}")
+        self.setMinimumSize(560, 620)
+        self._al_abrir = set(elegidos)
+
+        columna = QVBoxLayout(self)
+        columna.setContentsMargins(26, 24, 26, 20)
+        columna.setSpacing(8)
+        titulo = QLabel(f"Productos de {proveedor.nombre}")
+        titulo.setObjectName("tituloTarjeta")
+        titulo.setWordWrap(True)
+        columna.addWidget(titulo)
+        ayuda = QLabel("Marque los productos que trae este proveedor. Los que ya trae salen primero.")
+        ayuda.setObjectName("subtitulo")
+        ayuda.setWordWrap(True)
+        columna.addWidget(ayuda)
+
+        self.campo_filtro = QLineEdit()
+        self.campo_filtro.setObjectName("campoBusqueda")
+        self.campo_filtro.setPlaceholderText("Buscar por nombre o código")
+        self.campo_filtro.setClearButtonEnabled(True)
+        self.campo_filtro.textChanged.connect(self._filtrar)
+        columna.addWidget(self.campo_filtro)
+
+        fila = QHBoxLayout()
+        self.casilla_marcados = QCheckBox("Ver solo los marcados")
+        self.casilla_marcados.toggled.connect(lambda _m: self._filtrar(self.campo_filtro.text()))
+        fila.addWidget(self.casilla_marcados)
+        fila.addStretch()
+        self.cuenta = QLabel()
+        self.cuenta.setObjectName("subtitulo")
+        fila.addWidget(self.cuenta)
+        columna.addLayout(fila)
+
+        self.lista = QListWidget()
+        self.lista.setObjectName("listaProveedores")
+        self.lista.setUniformItemSizes(True)
+        activos = [p for p in productos if p.id is not None and p.activo]
+        orden = sorted(activos, key=lambda p: (p.id not in self._al_abrir, p.nombre.casefold()))
+        for producto in orden:
+            item = QListWidgetItem(f"{producto.nombre}    ·    {producto.codigo_barras}")
+            item.setData(Qt.ItemDataRole.UserRole, producto.id)
+            # Lo que se busca, sin mayúsculas, guardado una vez y no en cada tecla.
+            item.setData(
+                Qt.ItemDataRole.UserRole + 1,
+                f"{producto.nombre} {producto.codigo_barras}".casefold(),
+            )
+            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            item.setCheckState(
+                Qt.CheckState.Checked if producto.id in self._al_abrir else Qt.CheckState.Unchecked
+            )
+            self.lista.addItem(item)
+        self.lista.itemChanged.connect(lambda _i: self._contar())
+        columna.addWidget(self.lista, stretch=1)
+
+        self.vacio = QLabel("No hay productos en el catálogo.")
+        self.vacio.setObjectName("subtitulo")
+        self.vacio.setVisible(not activos)
+        columna.addWidget(self.vacio)
+
+        botones = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel
+        )
+        guardar = botones.button(QDialogButtonBox.StandardButton.Save)
+        guardar.setText("Guardar")
+        guardar.setObjectName("botonAccion")
+        guardar.setAutoDefault(False)
+        botones.button(QDialogButtonBox.StandardButton.Cancel).setText("Cancelar")
+        botones.accepted.connect(self.accept)
+        botones.rejected.connect(self.reject)
+        columna.addWidget(botones)
+        self._contar()
+        self.campo_filtro.setFocus()
+
+    def _filtrar(self, texto: str) -> None:
+        palabras = texto.casefold().split()
+        solo_marcados = self.casilla_marcados.isChecked()
+        for i in range(self.lista.count()):
+            item = self.lista.item(i)
+            buscable = item.data(Qt.ItemDataRole.UserRole + 1)
+            visible = all(p in buscable for p in palabras)
+            if solo_marcados:
+                visible = visible and item.checkState() == Qt.CheckState.Checked
+            item.setHidden(not visible)
+
+    def _contar(self) -> None:
+        cuantos = len(self.elegidos)
+        self.cuenta.setText("1 marcado" if cuantos == 1 else f"{cuantos} marcados")
+
+    @property
+    def elegidos(self) -> list[int]:
+        return [
+            self.lista.item(i).data(Qt.ItemDataRole.UserRole)
+            for i in range(self.lista.count())
+            if self.lista.item(i).checkState() == Qt.CheckState.Checked
+        ]
+
+    @property
+    def hubo_cambios(self) -> bool:
+        return set(self.elegidos) != self._al_abrir

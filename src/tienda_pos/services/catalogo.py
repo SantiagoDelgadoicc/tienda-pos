@@ -6,6 +6,7 @@ producto y su precio.
 
 from __future__ import annotations
 
+import re
 import sqlite3
 
 from .. import config
@@ -227,18 +228,50 @@ def listar_proveedores(conexion: sqlite3.Connection) -> list[Proveedor]:
     return repo_proveedores.listar(conexion)
 
 
-def _datos_de_proveedor(nombre: str, telefono: str) -> tuple[str, str]:
-    limpio = " ".join(str(nombre).split())
+_CORREO = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
+
+
+def _una_linea(valor: object, largo: int, que: str) -> str:
+    limpio = " ".join(str(valor or "").split())
+    if len(limpio) > largo:
+        raise DatosInvalidos(f"{que} no puede pasar de {largo} caracteres.")
+    return limpio
+
+
+def _datos_de_proveedor(
+    nombre: str,
+    telefono: str = "",
+    contacto: str = "",
+    correo: str = "",
+    descripcion: str = "",
+) -> Proveedor:
+    """Limpia y comprueba la ficha. Todo es opcional menos el nombre (fase 34)."""
+    limpio = " ".join(str(nombre or "").split())
     if not limpio:
         raise DatosInvalidos("Escriba el nombre del proveedor.")
     if len(limpio) > config.PROVEEDOR_LARGO_MAX:
         raise DatosInvalidos(
             f"El nombre del proveedor no puede pasar de {config.PROVEEDOR_LARGO_MAX} letras."
         )
-    fono = " ".join(str(telefono or "").split())
-    if len(fono) > config.TELEFONO_LARGO_MAX:
-        raise DatosInvalidos(f"El teléfono no puede pasar de {config.TELEFONO_LARGO_MAX} caracteres.")
-    return limpio, fono
+    correo_limpio = _una_linea(correo, config.CORREO_LARGO_MAX, "El correo")
+    if correo_limpio and not _CORREO.fullmatch(correo_limpio):
+        raise DatosInvalidos("El correo no parece válido. Revíselo o déjelo en blanco.")
+    # La descripción conserva sus saltos de línea, sin espacios sobrantes ni líneas vacías de más.
+    lineas = [" ".join(linea.split()) for linea in str(descripcion or "").splitlines()]
+    texto = "\n".join(lineas).strip()
+    while "\n\n\n" in texto:
+        texto = texto.replace("\n\n\n", "\n\n")
+    if len(texto) > config.DESCRIPCION_PROVEEDOR_LARGO_MAX:
+        raise DatosInvalidos(
+            f"La descripción no puede pasar de {config.DESCRIPCION_PROVEEDOR_LARGO_MAX} caracteres."
+        )
+    return Proveedor(
+        nombre=limpio,
+        telefono=_una_linea(telefono, config.TELEFONO_LARGO_MAX, "El teléfono"),
+        contacto=_una_linea(contacto, config.CONTACTO_LARGO_MAX, "El contacto"),
+        correo=correo_limpio,
+        descripcion=texto,
+    )
 
 
 def _es_id(valor: object) -> bool:
@@ -264,18 +297,26 @@ def _ids_de_productos(conexion: sqlite3.Connection, producto_ids: list[int]) -> 
 
 
 def crear_proveedor(
-    conexion: sqlite3.Connection, usuario: Usuario | None, nombre: str, telefono: str = ""
+    conexion: sqlite3.Connection,
+    usuario: Usuario | None,
+    nombre: str,
+    telefono: str = "",
+    contacto: str = "",
+    correo: str = "",
+    descripcion: str = "",
 ) -> Proveedor:
     """Un proveedor nuevo (fase 33). Cualquier empleado con sesión, como los productos (D-038).
 
     Raises:
-        DatosInvalidos: nombre vacío, demasiado largo o repetido (sin distinguir mayúsculas).
+        DatosInvalidos: nombre vacío, demasiado largo o repetido (sin distinguir mayúsculas), o
+            un correo que no lo parece.
     """
     from .auth import exigir_sesion
 
     exigir_sesion(usuario, "crear proveedores")
+    datos = _datos_de_proveedor(nombre, telefono, contacto, correo, descripcion)
     with transaccion(conexion):
-        return repo_proveedores.crear(conexion, *_datos_de_proveedor(nombre, telefono))
+        return repo_proveedores.crear(conexion, datos)
 
 
 def editar_proveedor(
@@ -284,13 +325,18 @@ def editar_proveedor(
     proveedor_id: int,
     nombre: str,
     telefono: str = "",
+    contacto: str = "",
+    correo: str = "",
+    descripcion: str = "",
 ) -> None:
+    """Cambia la ficha entera: lo que llegue vacío queda vacío."""
     from .auth import exigir_sesion
 
     exigir_sesion(usuario, "cambiar proveedores")
+    datos = _datos_de_proveedor(nombre, telefono, contacto, correo, descripcion)
     with transaccion(conexion):
         _proveedor_existente(conexion, proveedor_id)
-        repo_proveedores.editar(conexion, proveedor_id, *_datos_de_proveedor(nombre, telefono))
+        repo_proveedores.editar(conexion, proveedor_id, datos)
 
 
 def eliminar_proveedor(conexion: sqlite3.Connection, usuario: Usuario | None, proveedor_id: int) -> None:
@@ -327,6 +373,26 @@ def fijar_proveedores_de(
         for proveedor_id in set(proveedor_ids):
             _proveedor_existente(conexion, proveedor_id)
         repo_proveedores.fijar_de_producto(conexion, producto_id, proveedor_ids)
+
+
+def fijar_productos_de_proveedor(
+    conexion: sqlite3.Connection,
+    usuario: Usuario | None,
+    proveedor_id: int,
+    producto_ids: list[int],
+) -> None:
+    """Deja a un proveedor con exactamente esos productos (fase 34): lo que se marca en la
+    pantalla Proveedores. [] lo deja sin ninguno; los productos no se tocan."""
+    from .auth import exigir_sesion
+
+    exigir_sesion(usuario, "cambiar los productos de un proveedor")
+    if not isinstance(producto_ids, list) or not all(_es_id(p) for p in producto_ids):
+        raise DatosInvalidos("Elija los productos de la lista.")
+    with transaccion(conexion):
+        _proveedor_existente(conexion, proveedor_id)
+        if producto_ids:
+            _ids_de_productos(conexion, producto_ids)
+        repo_proveedores.fijar_productos_de(conexion, proveedor_id, producto_ids)
 
 
 def vincular_proveedor(

@@ -282,7 +282,7 @@ class TestPdf:
         ]
         proveedores = {1: ["Coca Cola", "Mayorista & Cía"], 2: []}
         html = inf.html_del_informe(productos, {1: "Bebidas"}, 5, datetime(2026, 12, 13), proveedores)
-        assert ">Proveedor<" in html
+        assert ">PROVEEDOR<" in html
         assert "Coca Cola, Mayorista &amp; Cía" in html
         # Sigue agrupado por categoría.
         assert html.index("Bebidas") < html.index("Cola") < html.index("Sin categoría")
@@ -359,7 +359,7 @@ class TestPantalla:
 
         class Falso:
             def __init__(self, *_a, **_k) -> None:
-                self.nombre, self.telefono = "Ideal", "222"
+                self.ficha = ("Ideal", "222", "", "", "")
 
             def exec(self) -> bool:
                 return True

@@ -1139,7 +1139,12 @@ class ProductosView(QWidget):
         }
         try:
             ruta = informe_reposicion.generar_pdf(
-                productos, self._nombres_de_categoria(), minimo, proveedores=proveedores
+                productos,
+                self._nombres_de_categoria(),
+                minimo,
+                proveedores=proveedores,
+                fichas=self._proveedores,
+                preparado_por=self.usuario.nombre if self.usuario else None,
             )
         except OSError as error:
             dialogos.mostrar_error(self, f"No se pudo guardar el informe.\n\n{error}")

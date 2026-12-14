@@ -413,8 +413,8 @@ Boleta electrónica, impresoras y cajón de dinero **quedan fuera**: es otro pro
 
 **Dónde está todo:** rama `diseño`. `main` tiene hasta la fase 27 (PR #14, fusionado el
 2026-10-13); **las fases 28, 29 y 31 están en `diseño`, sin subir a GitHub**; la 30 se construyó
-y se retiró. **938 pruebas en verde.** Esquema de la base en la **versión 10** (fases 32 y 33),
-protocolo entre cajas en la **12** (fases 29, 31, 32 y 33).
+y se retiró. **975 pruebas en verde.** Esquema de la base en la **versión 10** (fases 32 a 34),
+protocolo entre cajas en la **12** (fases 29 y 31 a 34).
 
 **Cotizado el 2026-12-12:** $250.000 por las fases 25, 26, 27 y 31, con la instalación, en dos
 pagos (nota "Cotización mejoras de octubre a diciembre 2026" en la bóveda). Las 28 y 29 fueron
@@ -423,8 +423,8 @@ arreglos dentro de la marcha blanca y no se cobran.
 **La tienda funciona con las fases 27 y 28 desde el 2026-10-24**: instaladas en los dos PC
 (confirmado por Santiago). *Por confirmar:* si se hizo la prueba de que la dirección del cable se
 repone sola (punto 3 de `LEEME-PRIMERO.txt`). **Próxima visita: las fases 29 y 31** (protocolo 12: los
-dos PC el mismo día), con la 32 y la 33 (categorías, stock mínimo, informe de reposición y
-proveedores), y arreglar en la tienda el "lays" y el Raid (ver fase 29).
+dos PC el mismo día), con la 32, la 33 y la 34 (categorías, stock mínimo, informe de reposición,
+proveedores y su pantalla), y arreglar en la tienda el "lays" y el Raid (ver fase 29).
 
 Antes, la tienda funcionaba con la versión de la fase 26 desde el **2026-10-10**: los dos PC
 actualizados con `ACTUALIZAR-ESTE-PC.bat`, y Santiago informó que todo salió bien. Fue la primera
@@ -1141,6 +1141,41 @@ para que la hoja sirva para llamar al hacer el pedido.
 **Criterio de aceptación:** en la tienda, el dueño crea "Coca Cola", marca las bebidas y se lo
 agrega a todas; a una le agrega también el mayorista; pide "Reponer (PDF)" y cada producto sale con
 sus proveedores.
+
+---
+
+## Fase 34 — Pantalla Proveedores, con su ficha de contacto, e informe más formal (D-046) ✅ en código
+
+*2026-12-14.* Pedido de Santiago tras ver el informe: que el documento sea **"un poco más
+profesional"**, con **un apartado de información de contacto**, y **una pantalla de proveedores**
+donde llenar esos datos y **asignar desde ahí qué productos trae cada proveedor**.
+
+- [x] **Ficha de contacto:** persona de contacto, correo y descripción libre (qué trae, qué día
+      pasa, cómo se le paga), además del nombre y el teléfono. Todo opcional menos el nombre; el
+      correo se revisa que lo parezca. Va en la **migración 10**, que todavía no se instala
+- [x] Servicio `fijar_productos_de_proveedor`: deja a un proveedor con exactamente esos productos.
+      Solo toca los activos: lo de un producto dado de baja se conserva por si vuelve
+- [x] **Pantalla Proveedores** en la barra lateral, debajo de Productos, para cualquier empleado
+      (D-038): lista con buscador (nombre o contacto) y, a la derecha, la ficha del elegido con
+      sus datos y los productos que trae. **"Elegir productos…"** abre el catálogo entero con
+      casillas, los que ya trae primero, buscador y "Ver solo los marcados"
+- [x] El botón "Proveedores" de Productos sigue, para agregar o quitar un proveedor a los
+      productos marcados en la lista
+- [x] **Informe rehecho:** logotipo y nombre del negocio, "Informe de reposición" con la fecha
+      larga y quién lo preparó, filete rojo de la marca, cuatro cifras arriba (por reponer, sin
+      stock, categorías, sin proveedor), una tabla por categoría cuya cabecera se repite si sigue
+      en la página siguiente, lo agotado en rojo, "Sin proveedor" donde falta, y al final
+      **"Contacto de proveedores"**: los de este pedido, con contacto, teléfono, correo,
+      descripción y cuántos productos suyos hay que reponer. Pie con "Página X de Y" en cada hoja
+- [x] Protocolo: `crear_proveedor` y `editar_proveedor` llevan la ficha, y una operación nueva,
+      `fijar_productos_de_proveedor`. Sigue en la **12**, que todavía no se instala
+- [x] Pruebas: `test_proveedores_ficha.py` (37)
+- [ ] Instalar con las fases 29, 31, 32 y 33, y probar antes la migración con el respaldo real
+- [ ] Cargar las fichas y los productos de cada proveedor en la tienda
+
+**Criterio de aceptación:** en la tienda, el dueño crea "CCU" con su contacto y correo, le marca
+sus productos desde la pantalla Proveedores, pide "Reponer (PDF)" y al final del informe sale la
+ficha de CCU con cuántos productos suyos hay que pedir.
 
 ---
 

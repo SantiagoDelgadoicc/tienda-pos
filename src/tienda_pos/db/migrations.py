@@ -259,7 +259,12 @@ def _proveedores(conexion: sqlite3.Connection) -> None:
         "CREATE TABLE proveedor ("
         " id INTEGER PRIMARY KEY AUTOINCREMENT,"
         " nombre TEXT NOT NULL UNIQUE COLLATE NOCASE,"
-        " telefono TEXT NOT NULL DEFAULT ''"
+        " telefono TEXT NOT NULL DEFAULT '',"
+        # Fase 34: la ficha de contacto. Va en esta misma migración porque la 10 todavía no se
+        # instala en la tienda.
+        " contacto TEXT NOT NULL DEFAULT '',"
+        " correo TEXT NOT NULL DEFAULT '',"
+        " descripcion TEXT NOT NULL DEFAULT ''"
         ")"
     )
     conexion.execute(

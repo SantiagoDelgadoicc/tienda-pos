@@ -191,14 +191,30 @@ def _listar_proveedores(sesion: SesionLocal, a: dict[str, Any]) -> list[dict[str
     return [protocolo.de_proveedor(v) for v in sesion.listar_proveedores()]
 
 
-def _crear_proveedor(sesion: SesionLocal, a: dict[str, Any]) -> dict[str, Any]:
-    return protocolo.de_proveedor(
-        sesion.crear_proveedor(_usuario(a), a["nombre"], a.get("telefono") or "")
+def _ficha(a: dict[str, Any]) -> tuple[str, str, str, str, str]:
+    """Los datos de un proveedor tal como llegan; los comprueba el servicio."""
+    return (
+        a.get("nombre") or "",
+        a.get("telefono") or "",
+        a.get("contacto") or "",
+        a.get("correo") or "",
+        a.get("descripcion") or "",
     )
 
 
+def _crear_proveedor(sesion: SesionLocal, a: dict[str, Any]) -> dict[str, Any]:
+    return protocolo.de_proveedor(sesion.crear_proveedor(_usuario(a), *_ficha(a)))
+
+
 def _editar_proveedor(sesion: SesionLocal, a: dict[str, Any]) -> None:
-    sesion.editar_proveedor(_usuario(a), a["proveedor_id"], a["nombre"], a.get("telefono") or "")
+    sesion.editar_proveedor(_usuario(a), a.get("proveedor_id"), *_ficha(a))
+    return None
+
+
+def _fijar_productos_de_proveedor(sesion: SesionLocal, a: dict[str, Any]) -> None:
+    sesion.fijar_productos_de_proveedor(
+        _usuario(a), a.get("proveedor_id"), a.get("producto_ids")
+    )
     return None
 
 
@@ -428,6 +444,7 @@ _OPERACIONES = {
     "vinculos_de_proveedores": _vinculos_de_proveedores,
     "fijar_proveedores_de": _fijar_proveedores_de,
     "vincular_proveedor": _vincular_proveedor,
+    "fijar_productos_de_proveedor": _fijar_productos_de_proveedor,
     "stock_minimo": _stock_minimo,
     "fijar_stock_minimo": _fijar_stock_minimo,
     "productos_para_reponer": _productos_para_reponer,

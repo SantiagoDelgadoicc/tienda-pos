@@ -286,7 +286,8 @@ class TestPdf:
         from tienda_pos.ui import informe_reposicion as inf
 
         html = inf.html_del_informe(self._productos(), {1: "Bebidas", 2: "Snacks"}, 5, datetime(2026, 12, 12, 9, 30))
-        assert "12/12/2026 09:30" in html and "el general: 5" in html and "3 en total" in html
+        assert "12 de diciembre de 2026, 09:30" in html and "mínimo general es 5" in html
+        assert ">3</span><br>" in html and "por reponer" in html
         assert "color:#b91c1c" in html and ">-3<" in html
         assert "vendida sin estar cargada" in html
 

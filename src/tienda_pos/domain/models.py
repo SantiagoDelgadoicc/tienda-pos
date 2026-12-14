@@ -92,6 +92,11 @@ class Proveedor:
     #: Para llamarlo al hacer el pedido. Vacío si no se anotó.
     telefono: str = ""
     id: int | None = None
+    #: Datos de contacto (fase 34), todos opcionales: la persona con quien se habla, su correo y
+    #: una descripción libre (qué trae, qué día pasa, cómo se le paga). Salen en el informe.
+    contacto: str = ""
+    correo: str = ""
+    descripcion: str = ""
     #: Cuántos productos activos trae. Solo informativo: lo llena el listado.
     productos: int = 0
 

@@ -8,48 +8,75 @@ from ..domain.errors import DatosInvalidos
 from ..domain.models import Proveedor
 
 
+_CAMPOS = "v.id, v.nombre, v.telefono, v.contacto, v.correo, v.descripcion"
+
+
+def _desde_fila(fila: sqlite3.Row, productos: int = 0) -> Proveedor:
+    return Proveedor(
+        id=fila["id"],
+        nombre=fila["nombre"],
+        telefono=fila["telefono"],
+        contacto=fila["contacto"],
+        correo=fila["correo"],
+        descripcion=fila["descripcion"],
+        productos=productos,
+    )
+
+
 def listar(conexion: sqlite3.Connection) -> list[Proveedor]:
     """Todos, por nombre, con cuántos productos activos trae cada uno."""
     filas = conexion.execute(
-        "SELECT v.id, v.nombre, v.telefono, COUNT(p.id) AS productos FROM proveedor v "
+        f"SELECT {_CAMPOS}, COUNT(p.id) AS productos FROM proveedor v "
         "LEFT JOIN producto_proveedor pp ON pp.proveedor_id = v.id "
         "LEFT JOIN producto p ON p.id = pp.producto_id AND p.activo = 1 "
         "GROUP BY v.id ORDER BY v.nombre COLLATE NOCASE"
     ).fetchall()
-    return [
-        Proveedor(id=f["id"], nombre=f["nombre"], telefono=f["telefono"], productos=f["productos"])
-        for f in filas
-    ]
+    return [_desde_fila(f, f["productos"]) for f in filas]
 
 
 def obtener(conexion: sqlite3.Connection, proveedor_id: int) -> Proveedor | None:
     fila = conexion.execute(
-        "SELECT id, nombre, telefono FROM proveedor WHERE id = ?", (proveedor_id,)
+        f"SELECT {_CAMPOS} FROM proveedor v WHERE v.id = ?", (proveedor_id,)
     ).fetchone()
-    if fila is None:
-        return None
-    return Proveedor(id=fila["id"], nombre=fila["nombre"], telefono=fila["telefono"])
+    return None if fila is None else _desde_fila(fila)
 
 
-def crear(conexion: sqlite3.Connection, nombre: str, telefono: str) -> Proveedor:
+def crear(conexion: sqlite3.Connection, datos: Proveedor) -> Proveedor:
     """Raises: DatosInvalidos si ya hay uno con ese nombre, sin distinguir mayúsculas."""
     try:
         cursor = conexion.execute(
-            "INSERT INTO proveedor (nombre, telefono) VALUES (?, ?)", (nombre, telefono)
+            "INSERT INTO proveedor (nombre, telefono, contacto, correo, descripcion) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (datos.nombre, datos.telefono, datos.contacto, datos.correo, datos.descripcion),
         )
     except sqlite3.IntegrityError as exc:
-        raise DatosInvalidos(f"Ya existe el proveedor «{nombre}».") from exc
-    return Proveedor(id=cursor.lastrowid, nombre=nombre, telefono=telefono)
+        raise DatosInvalidos(f"Ya existe el proveedor «{datos.nombre}».") from exc
+    return Proveedor(
+        id=cursor.lastrowid,
+        nombre=datos.nombre,
+        telefono=datos.telefono,
+        contacto=datos.contacto,
+        correo=datos.correo,
+        descripcion=datos.descripcion,
+    )
 
 
-def editar(conexion: sqlite3.Connection, proveedor_id: int, nombre: str, telefono: str) -> None:
+def editar(conexion: sqlite3.Connection, proveedor_id: int, datos: Proveedor) -> None:
     try:
         conexion.execute(
-            "UPDATE proveedor SET nombre = ?, telefono = ? WHERE id = ?",
-            (nombre, telefono, proveedor_id),
+            "UPDATE proveedor SET nombre = ?, telefono = ?, contacto = ?, correo = ?, "
+            "descripcion = ? WHERE id = ?",
+            (
+                datos.nombre,
+                datos.telefono,
+                datos.contacto,
+                datos.correo,
+                datos.descripcion,
+                proveedor_id,
+            ),
         )
     except sqlite3.IntegrityError as exc:
-        raise DatosInvalidos(f"Ya existe el proveedor «{nombre}».") from exc
+        raise DatosInvalidos(f"Ya existe el proveedor «{datos.nombre}».") from exc
 
 
 def eliminar(conexion: sqlite3.Connection, proveedor_id: int) -> None:
@@ -81,6 +108,22 @@ def fijar_de_producto(
     conexion.executemany(
         "INSERT INTO producto_proveedor (producto_id, proveedor_id) VALUES (?, ?)",
         [(producto_id, p) for p in dict.fromkeys(proveedor_ids)],
+    )
+
+
+def fijar_productos_de(
+    conexion: sqlite3.Connection, proveedor_id: int, producto_ids: list[int]
+) -> None:
+    """Deja a ese proveedor con exactamente esos productos (fase 34). Solo toca los vínculos de
+    los productos activos: los de un producto dado de baja se conservan por si vuelve."""
+    conexion.execute(
+        "DELETE FROM producto_proveedor WHERE proveedor_id = ? "
+        "AND producto_id IN (SELECT id FROM producto WHERE activo = 1)",
+        (proveedor_id,),
+    )
+    conexion.executemany(
+        "INSERT OR IGNORE INTO producto_proveedor (producto_id, proveedor_id) VALUES (?, ?)",
+        [(p, proveedor_id) for p in dict.fromkeys(producto_ids)],
     )
 
 

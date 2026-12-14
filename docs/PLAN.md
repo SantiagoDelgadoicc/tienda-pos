@@ -413,7 +413,7 @@ Boleta electrónica, impresoras y cajón de dinero **quedan fuera**: es otro pro
 
 **Dónde está todo:** rama `diseño`. `main` tiene hasta la fase 27 (PR #14, fusionado el
 2026-10-13); **las fases 28, 29 y 31 están en `diseño`, sin subir a GitHub**; la 30 se construyó
-y se retiró. **975 pruebas en verde.** Esquema de la base en la **versión 10** (fases 32 a 34),
+y se retiró. **977 pruebas en verde.** Esquema de la base en la **versión 10** (fases 32 a 34),
 protocolo entre cajas en la **12** (fases 29 y 31 a 34).
 
 **Cotizado el 2026-12-12:** $250.000 por las fases 25, 26, 27 y 31, con la instalación, en dos
@@ -1171,7 +1171,7 @@ donde llenar esos datos y **asignar desde ahí qué productos trae cada proveedo
       productos suyos hay que reponer. "Página X de Y" al pie de cada hoja
 - [x] Protocolo: `crear_proveedor` y `editar_proveedor` llevan la ficha, y una operación nueva,
       `fijar_productos_de_proveedor`. Sigue en la **12**, que todavía no se instala
-- [x] Pruebas: `test_proveedores_ficha.py` (37)
+- [x] Pruebas: `test_proveedores_ficha.py` (39)
 - [ ] Instalar con las fases 29, 31, 32 y 33, y probar antes la migración con el respaldo real
 - [ ] Cargar las fichas y los productos de cada proveedor en la tienda
 

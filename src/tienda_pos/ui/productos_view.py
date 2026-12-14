@@ -19,7 +19,6 @@ from PySide6.QtWidgets import (
     QHeaderView,
     QCheckBox,
     QComboBox,
-    QInputDialog,
     QLabel,
     QLineEdit,
     QPushButton,
@@ -1065,10 +1064,10 @@ class ProductosView(QWidget):
             categoria = dialogo.existente()
             if categoria is None:
                 return
-            nuevo, aceptado = QInputDialog.getText(
-                self, "Cambiar nombre", f"Nuevo nombre para «{categoria.nombre}»:", text=categoria.nombre
+            nuevo = dialogos.pedir_texto(
+                self, "Cambiar nombre", f"Nuevo nombre para «{categoria.nombre}»", categoria.nombre
             )
-            if not aceptado:
+            if nuevo is None:
                 return
             try:
                 self._sesion.renombrar_categoria(self.usuario, categoria.id, nuevo)
@@ -1099,16 +1098,20 @@ class ProductosView(QWidget):
         """El PDF con lo que tiene el mínimo de stock o menos, para hacer el pedido (fase 32)."""
         from . import informe_reposicion
 
-        minimo, aceptado = QInputDialog.getInt(
+        minimo = dialogos.pedir_entero(
             self,
             "Informe de reposición",
-            "Mínimo general, para los productos que no tienen el suyo:\n"
-            "(salen los que tienen su mínimo o menos en stock)",
+            "Stock mínimo general",
             self._stock_minimo,
             0,
             100_000,
+            ayuda=(
+                "Se usa en los productos que no tienen su propio mínimo. En el informe salen "
+                "los que tienen su mínimo o menos en stock."
+            ),
+            texto_aceptar="Generar PDF",
         )
-        if not aceptado:
+        if minimo is None:
             return
         try:
             if minimo != self._stock_minimo:

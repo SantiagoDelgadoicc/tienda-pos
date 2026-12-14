@@ -437,12 +437,10 @@ class TestPantalla:
         assert repo_productos.obtener_por_id(conexion, elegido.id).stock_minimo == 12
 
     def test_el_informe_guarda_el_minimo_y_abre_el_pdf(self, vista, conexion, monkeypatch, tmp_path) -> None:
-        from PySide6.QtWidgets import QInputDialog
-
-        from tienda_pos.ui import informe_reposicion
+        from tienda_pos.ui import dialogos, informe_reposicion
 
         abiertos: list = []
-        monkeypatch.setattr(QInputDialog, "getInt", staticmethod(lambda *a, **k: (999, True)))
+        monkeypatch.setattr(dialogos, "pedir_entero", lambda *a, **k: 999)
         monkeypatch.setattr(informe_reposicion, "carpeta_de_informes", lambda: tmp_path)
         monkeypatch.setattr(informe_reposicion, "abrir", lambda ruta: abiertos.append(ruta) or True)
         vista.informe_reposicion()
@@ -451,12 +449,10 @@ class TestPantalla:
         assert ruta.parent == tmp_path and ruta.read_bytes().startswith(b"%PDF")
 
     def test_sin_nada_que_reponer_lo_dice(self, vista, conexion, monkeypatch) -> None:
-        from PySide6.QtWidgets import QInputDialog
-
         from tienda_pos.ui import dialogos, informe_reposicion
 
         avisos: list[str] = []
-        monkeypatch.setattr(QInputDialog, "getInt", staticmethod(lambda *a, **k: (0, True)))
+        monkeypatch.setattr(dialogos, "pedir_entero", lambda *a, **k: 0)
         monkeypatch.setattr(dialogos, "mostrar_info", lambda _p, texto, *a, **k: avisos.append(texto))
         monkeypatch.setattr(informe_reposicion, "abrir", lambda ruta: pytest.fail("no debía abrir nada"))
         sin_stock = [p for p in catalogo.listar(conexion) if not p.por_peso and p.stock <= 0]

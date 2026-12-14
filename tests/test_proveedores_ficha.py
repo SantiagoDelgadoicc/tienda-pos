@@ -453,3 +453,36 @@ class TestDialogos:
         dialogo.casilla_marcados.setChecked(True)
         assert [dialogo.lista.item(i).isHidden() for i in range(3)] == [False, True, False]
         dialogo.deleteLater()
+
+
+class TestDialogoEntero:
+    """El mínimo del informe se pedía con QInputDialog, que no toma el estilo: con la letra
+    grande de la tienda el número salía cortado y el botón decía "Cancel" (2026-12-14)."""
+
+    @pytest.fixture(autouse=True)
+    def _qt(self, app):
+        pytest.importorskip("PySide6", reason="La interfaz requiere PySide6")
+
+    def test_acepta_solo_un_entero_dentro_de_los_topes(self) -> None:
+        from tienda_pos.ui.dialogos import DialogoEntero
+
+        dialogo = DialogoEntero("Informe", "Mínimo", 5, 0, 100, texto_aceptar="Generar PDF")
+        assert dialogo.valor == 5 and dialogo.campo.text() == "5"
+        dialogo.campo.setText("")
+        dialogo.accept()
+        assert not dialogo.result() and "entre 0 y 100" in dialogo.error.text()
+        dialogo.campo.setText("12")
+        dialogo.accept()
+        assert dialogo.result() and dialogo.valor == 12
+        dialogo.deleteLater()
+
+    def test_las_letras_no_entran(self) -> None:
+        from PySide6.QtTest import QTest
+
+        from tienda_pos.ui.dialogos import DialogoEntero
+
+        dialogo = DialogoEntero("Informe", "Mínimo", 5, 0, 100_000)
+        dialogo.campo.clear()
+        QTest.keyClicks(dialogo.campo, "1a2-3")
+        assert dialogo.campo.text() == "123"
+        dialogo.deleteLater()

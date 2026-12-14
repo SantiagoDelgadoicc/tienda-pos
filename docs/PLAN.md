@@ -413,7 +413,7 @@ Boleta electrónica, impresoras y cajón de dinero **quedan fuera**: es otro pro
 
 **Dónde está todo:** rama `diseño`. `main` tiene hasta la fase 27 (PR #14, fusionado el
 2026-10-13); **las fases 28, 29 y 31 están en `diseño`, sin subir a GitHub**; la 30 se construyó
-y se retiró. **937 pruebas en verde.** Esquema de la base en la **versión 10** (fases 32 y 33),
+y se retiró. **938 pruebas en verde.** Esquema de la base en la **versión 10** (fases 32 y 33),
 protocolo entre cajas en la **12** (fases 29, 31, 32 y 33).
 
 **Cotizado el 2026-12-12:** $250.000 por las fases 25, 26, 27 y 31, con la instalación, en dos
@@ -1076,7 +1076,9 @@ pendientes"), por decisión de Santiago. Va sumado a la cotización de las fases
 
 - [x] **Migración 9 (esquema a la versión 9):** tabla `categoria` (nombre único, sin distinguir
       mayúsculas), `producto.categoria_id` y `producto.stock_minimo`, nulas; borrar una categoría
-      deja a sus productos sin categoría (`ON DELETE SET NULL`), nunca los borra
+      deja a sus productos sin categoría (`ON DELETE SET NULL`), nunca los borra. **Crea las tres
+      de la tienda: Abarrotes, Licorería y Confitería** (las dio el cliente el 2026-12-14; se
+      agregaron a la migración porque todavía no está instalada en la tienda)
 - [x] **Stock mínimo en la ficha de cada producto**; vacío, usa el general (5 mientras no se
       cambie). Lo que se vende por peso no lo muestra
 - [x] Servicio: crear, cambiar nombre y borrar categorías; **ponerle una categoría a varios
@@ -1096,7 +1098,7 @@ pendientes"), por decisión de Santiago. Va sumado a la cotización de las fases
       fila con los filtros y seis botones no cabía
 - [x] Protocolo: 9 operaciones nuevas y el producto trae `categoria_id` y `stock_minimo`. Sigue en la **12**, que
       todavía no se instala
-- [x] Pruebas: `test_categorias_y_reposicion.py` (45), con migración desde una base de la versión 8
+- [x] Pruebas: `test_categorias_y_reposicion.py` (46), con migración desde una base de la versión 8
       y la caja 2 contra un servidor de verdad
 - [ ] **Probar la migración con una copia del respaldo real del PC 1** antes de llevarla (sin
       pendrive el 2026-12-12)

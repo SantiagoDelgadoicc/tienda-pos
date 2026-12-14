@@ -1597,7 +1597,8 @@ retirada el 2026-09-14 porque el cliente dijo entonces que no le interesaba.
 
 1. **La categoría es una tabla** (`categoria`), no un texto en el producto, por la misma razón que
    D-016: "Bebidas" y "bebidas" no pueden ser dos. Una por producto, opcional. Borrarla deja a sus
-   productos sin categoría.
+   productos sin categoría. **La base nueva trae las tres de la tienda: Abarrotes, Licorería y
+   Confitería** (las dio el cliente el 2026-12-14); se pueden renombrar o borrar como cualquiera.
 2. **Se asigna a varios productos de una vez**, porque el catálogo real tiene unos mil sin ella.
 3. **Cada producto con su stock mínimo, y uno general para los que no tienen** (pedido del
    cliente el mismo día; Santiago había decidido antes uno único). El general vive en la base para

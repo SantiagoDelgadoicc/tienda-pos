@@ -19,6 +19,10 @@ VERSION_ESQUEMA = 10
 
 _RUTA_ESQUEMA = Path(__file__).with_name("schema.sql")
 
+# Las categorías de la tienda, que dio el cliente el 2026-12-14. Las crea la migración 9 y no
+# viven en config.py a propósito: una migración tiene que hacer siempre lo mismo.
+CATEGORIAS_INICIALES = ("Abarrotes", "Licorería", "Confitería")
+
 
 def _version_actual(conexion: sqlite3.Connection) -> int:
     return int(conexion.execute("PRAGMA user_version").fetchone()[0])
@@ -217,8 +221,8 @@ def _categorias_y_minimos(conexion: sqlite3.Connection) -> None:
     """Añade las categorías de productos y el stock mínimo de cada uno (fase 32, D-044).
 
     Una tabla y no un texto en el producto, por lo mismo que se pensó la "familia" en D-016:
-    "Bebidas" y "bebidas" no pueden ser dos categorías. Los productos que ya existían quedan sin
-    categoría. Borrar una categoría deja a sus productos sin categoría, nunca los borra.
+    "Bebidas" y "bebidas" no pueden ser dos categorías. Crea las tres de la tienda; los productos
+    que ya existían quedan sin categoría. Borrar una categoría deja a sus productos sin categoría, nunca los borra.
     """
     conexion.execute(
         "CREATE TABLE categoria ("
@@ -231,6 +235,11 @@ def _categorias_y_minimos(conexion: sqlite3.Connection) -> None:
         "REFERENCES categoria (id) ON DELETE SET NULL"
     )
     conexion.execute("CREATE INDEX idx_producto_categoria ON producto (categoria_id)")
+    # Las tres que usa la tienda (2026-12-14). Se pueden renombrar o borrar como cualquier otra.
+    conexion.executemany(
+        "INSERT INTO categoria (nombre) VALUES (?)",
+        [(nombre,) for nombre in CATEGORIAS_INICIALES],
+    )
     # El mínimo de cada producto, para el informe de reposición. Nulo: usa el general (`meta`),
     # que es como quedan todos los que ya existían.
     conexion.execute(

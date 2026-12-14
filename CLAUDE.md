@@ -157,7 +157,8 @@ Pedido el 2026-12-12 (fase 32, D-044), el mismo día:
   cliente); que el vacío use uno general, y el PDF para imprimir, lo decidió Santiago. **Los
   proveedores** los decidió Santiago el 2026-12-13 (fase 33, D-045): una lista, **varios por
   producto y varios productos por proveedor**, en una columna del informe agrupado por categoría.
-- **Una categoría en los productos.** Reabre la "familia" retirada el 2026-09-14 (ver 3.3).
+- **Una categoría en los productos.** Reabre la "familia" retirada el 2026-09-14 (ver 3.3). El
+  2026-12-14 dio las tres que usa: **Abarrotes, Licorería y Confitería**; la base las trae creadas.
 
 Pedido el 2026-12-12 (fase 31), con una foto de la pantalla de venta:
 
@@ -345,7 +346,7 @@ src/tienda_pos/
     movimiento.py         duraciones, curvas y animaciones compartidas
   utils/                  dinero, códigos de barras, lector, sonido, registro
 tools/                    construir, icono, capturas, acceso directo
-tests/                    937 pruebas
+tests/                    938 pruebas
 ```
 
 **Regla dura: `services/` y `domain/` no importan nada de Qt.** Así la lógica de negocio se
@@ -382,7 +383,7 @@ python main.py                        # ejecutar
 python main.py --verificar            # arrancar sin interfaz y comprobar que todo va bien
 python main.py --demo                 # con el catálogo y los usuarios de ejemplo, en una base vacía
 python main.py --reiniciar-admin      # recuperar un administrador; solo en el PC de la base
-pytest                                # pruebas (937, cuatro minutos)
+pytest                                # pruebas (938, cuatro minutos)
 pytest --cov=tienda_pos               # con cobertura
 
 python tools/construir.py             # empaquetar PuntoYFamaCaja.exe

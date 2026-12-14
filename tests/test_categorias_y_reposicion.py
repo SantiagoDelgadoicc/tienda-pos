@@ -14,6 +14,7 @@ from datetime import datetime
 import pytest
 
 from tienda_pos.db.connection import transaccion
+from tienda_pos.db.migrations import CATEGORIAS_INICIALES
 from tienda_pos.domain.errors import DatosInvalidos
 from tienda_pos.domain.models import Producto
 from tienda_pos.repositories import productos as repo_productos
@@ -31,15 +32,25 @@ def _producto(conexion, codigo, nombre, stock, por_peso=False, activo=True) -> P
     return producto
 
 
+def _nuevas(categorias):
+    """Las categorías que creó la prueba, sin las tres de la tienda que trae la base."""
+    return [c for c in categorias if c.nombre not in CATEGORIAS_INICIALES]
+
+
 def _categoria_de(conexion, producto: Producto) -> int | None:
     return repo_productos.obtener_por_id(conexion, producto.id).categoria_id
 
 
 class TestCategorias:
+    def test_la_base_trae_las_tres_de_la_tienda(self, conexion) -> None:
+        assert [(c.nombre, c.productos) for c in catalogo.listar_categorias(conexion)] == [
+            ("Abarrotes", 0), ("Confitería", 0), ("Licorería", 0)
+        ]
+
     def test_crear_limpia_los_espacios(self, conexion, cajero) -> None:
         bebidas = catalogo.crear_categoria(conexion, cajero, "  Bebidas   frías ")
         assert bebidas.nombre == "Bebidas frías"
-        assert [c.nombre for c in catalogo.listar_categorias(conexion)] == ["Bebidas frías"]
+        assert [c.nombre for c in _nuevas(catalogo.listar_categorias(conexion))] == ["Bebidas frías"]
 
     @pytest.mark.parametrize("nombre", ["Bebidas", "BEBIDAS", " bebidas "])
     def test_no_se_repite_sin_distinguir_mayusculas(self, conexion, cajero, nombre) -> None:
@@ -62,7 +73,7 @@ class TestCategorias:
         agua = _producto(conexion, "2", "Agua", 3)
         catalogo.asignar_categoria(conexion, cajero, [cola.id, agua.id], bebidas.id)
         assert (_categoria_de(conexion, cola), _categoria_de(conexion, agua)) == (bebidas.id, bebidas.id)
-        assert catalogo.listar_categorias(conexion)[0].productos == 2
+        assert _nuevas(catalogo.listar_categorias(conexion))[0].productos == 2
         catalogo.asignar_categoria(conexion, cajero, [agua.id], None)
         assert _categoria_de(conexion, agua) is None
 
@@ -80,7 +91,7 @@ class TestCategorias:
         bebidas = catalogo.crear_categoria(conexion, cajero, "Bebidaz")
         catalogo.crear_categoria(conexion, cajero, "Snacks")
         catalogo.renombrar_categoria(conexion, cajero, bebidas.id, "Bebidas")
-        assert {c.nombre for c in catalogo.listar_categorias(conexion)} == {"Bebidas", "Snacks"}
+        assert {c.nombre for c in _nuevas(catalogo.listar_categorias(conexion))} == {"Bebidas", "Snacks"}
         with pytest.raises(DatosInvalidos, match="Ya existe"):
             catalogo.renombrar_categoria(conexion, cajero, bebidas.id, "snacks")
 
@@ -89,7 +100,7 @@ class TestCategorias:
         cola = _producto(conexion, "1", "Cola", 3)
         catalogo.asignar_categoria(conexion, cajero, [cola.id], bebidas.id)
         catalogo.eliminar_categoria(conexion, cajero, bebidas.id)
-        assert catalogo.listar_categorias(conexion) == []
+        assert _nuevas(catalogo.listar_categorias(conexion)) == []
         assert repo_productos.obtener_por_id(conexion, cola.id).nombre == "Cola"
         assert _categoria_de(conexion, cola) is None
 
@@ -204,7 +215,8 @@ class TestMigracion:
         producto = repo_productos.obtener_por_codigo(antigua, "7801")
         assert (producto.nombre, producto.stock, producto.es_cigarro) == ("Rubios", 3, True)
         assert producto.categoria_id is None and producto.stock_minimo is None
-        assert antigua.execute("SELECT COUNT(*) FROM categoria").fetchone()[0] == 0
+        nombres = [f[0] for f in antigua.execute("SELECT nombre FROM categoria ORDER BY id")]
+        assert nombres == list(CATEGORIAS_INICIALES)
 
 
 class TestPorLaRed:
@@ -230,7 +242,7 @@ class TestPorLaRed:
                 bebidas = remota.crear_categoria(ana, "Bebidas")
                 remota.asignar_categoria(ana, [cola.id], bebidas.id)
                 remota.renombrar_categoria(ana, bebidas.id, "Bebidas y jugos")
-                assert [(c.nombre, c.productos) for c in remota.listar_categorias()] == [
+                assert [(c.nombre, c.productos) for c in _nuevas(remota.listar_categorias())] == [
                     ("Bebidas y jugos", 1)
                 ]
                 remota.fijar_stock_minimo(ana, 3)
@@ -243,7 +255,7 @@ class TestPorLaRed:
                 with pytest.raises(DatosInvalidos, match="Ya existe"):
                     remota.crear_categoria(ana, "bebidas y jugos")
                 remota.eliminar_categoria(ana, bebidas.id)
-                assert remota.listar_categorias() == []
+                assert _nuevas(remota.listar_categorias()) == []
         finally:
             conexion.close()
 
@@ -336,7 +348,7 @@ class TestPantalla:
         marcados = vista.tabla.rowCount()
         vista.cambiar_categoria()
         assert Falso.cantidad == marcados > 1
-        (lacteos,) = catalogo.listar_categorias(conexion)
+        (lacteos,) = _nuevas(catalogo.listar_categorias(conexion))
         assert (lacteos.nombre, lacteos.productos) == ("Lácteos", marcados)
 
     def test_borrar_una_categoria_pregunta_y_no_borra_productos(self, vista, conexion, monkeypatch) -> None:
@@ -366,7 +378,7 @@ class TestPantalla:
         vista.tabla.selectRow(0)
         vista.cambiar_categoria()
         assert "no se borra ningún producto" in preguntas[0]
-        assert catalogo.listar_categorias(conexion) == []
+        assert _nuevas(catalogo.listar_categorias(conexion)) == []
         assert len(catalogo.listar(conexion)) == antes
 
     def test_el_dialogo_reconoce_una_categoria_existente(self, vista) -> None:

@@ -168,9 +168,12 @@ Pedido el 2026-12-12 (fase 31), con una foto de la pantalla de venta:
   omitieron** (Santiago, tras probar dos versiones): la lista por peso, con los más vendidos del
   mes primero, ya cumple ese papel.
 
-Pedido el 2026-10-24 y **retirado el 2026-12-12**: redondear el efectivo (D-043). Se construyó
-a la decena, según la Ley 20.956 (fase 30), y Santiago decidió no hacer ningún redondeo: se
-deshizo con un `git revert`. **El efectivo se cobra exacto.**
+Pedido el 2026-10-24: **redondear el efectivo** (D-043), porque ya no circulan monedas de $1 y
+$5. Se construyó a la decena según la Ley 20.956 (fase 30), se retiró el 2026-12-12 sin
+instalarse y **Santiago lo repuso el 2026-12-14**, eligiendo la regla de la ley entre cuatro
+opciones: de 1 a 5 se baja, de 6 a 9 se sube, **solo en efectivo** y sobre el total de la venta.
+La regla del cliente ("5 o más, arriba") y redondear a $50 o $100 se descartaron: por arriba es
+cobrar más de lo que permite la ley.
 
 ### 3.2 Decidido por Santiago (dueño del proyecto)
 
@@ -352,7 +355,7 @@ src/tienda_pos/
     movimiento.py         duraciones, curvas y animaciones compartidas
   utils/                  dinero, códigos de barras, lector, sonido, registro
 tools/                    construir, icono, capturas, acceso directo
-tests/                    978 pruebas
+tests/                    1003 pruebas
 ```
 
 **Regla dura: `services/` y `domain/` no importan nada de Qt.** Así la lógica de negocio se
@@ -389,7 +392,7 @@ python main.py                        # ejecutar
 python main.py --verificar            # arrancar sin interfaz y comprobar que todo va bien
 python main.py --demo                 # con el catálogo y los usuarios de ejemplo, en una base vacía
 python main.py --reiniciar-admin      # recuperar un administrador; solo en el PC de la base
-pytest                                # pruebas (978, cuatro minutos)
+pytest                                # pruebas (1003, cuatro minutos)
 pytest --cov=tienda_pos               # con cobertura
 
 python tools/construir.py             # empaquetar PuntoYFamaCaja.exe

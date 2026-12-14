@@ -223,6 +223,15 @@ class Venta:
     lineas: list[LineaVenta] = field(default_factory=list)
 
     @property
+    def redondeo_clp(self) -> int:
+        """El redondeo del efectivo a la decena (fase 30, Ley 20.956), ya dentro de `total_clp`.
+
+        No tiene columna propia: es lo que separa el total cobrado de la cuenta de siempre. Entre
+        -5 y +4 en efectivo; cero con tarjeta y en las ventas anteriores a la fase 30.
+        """
+        return self.total_clp - (self.subtotal_clp - self.descuento_clp + self.recargo_clp)
+
+    @property
     def cantidad_articulos(self) -> int:
         return sum(linea.cantidad for linea in self.lineas)
 

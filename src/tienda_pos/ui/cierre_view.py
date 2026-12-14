@@ -482,6 +482,24 @@ class CierreView(QWidget):
                 for columna in range(len(_COLUMNAS_VENTAS)):
                     hija.setForeground(columna, suave)
                 fila.addChild(hija)
+            if venta.redondeo_clp:
+                # Fase 30: el redondeo del efectivo, para que lo de abajo sume el total.
+                signo = "+" if venta.redondeo_clp > 0 else "-"
+                hija = QTreeWidgetItem(
+                    [
+                        "Redondeo en efectivo",
+                        "",
+                        "",
+                        "",
+                        f"{signo}{formatear_clp(abs(venta.redondeo_clp))}",
+                    ]
+                )
+                hija.setTextAlignment(
+                    4, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
+                )
+                for columna in range(len(_COLUMNAS_VENTAS)):
+                    hija.setForeground(columna, suave)
+                fila.addChild(hija)
             self.arbol_ventas.addTopLevelItem(fila)
         # Todas plegadas al abrir: doscientas ventas desplegadas no las lee nadie.
         self.arbol_ventas.collapseAll()

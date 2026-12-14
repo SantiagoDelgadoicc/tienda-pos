@@ -1644,10 +1644,30 @@ del respaldo real. Protocolo 12, junto con las fases 29 y 31.
 
 ---
 
-## D-043 — Redondear el efectivo a la decena · **retirada**
+## D-043 — En efectivo, el total se redondea a la decena según la Ley 20.956
 
-*2026-10-24, retirada el 2026-12-12.* El cliente pidió redondear lo que se paga en efectivo,
-porque ya no circulan monedas de $1 y $5. Se construyó como la Ley 20.956 (fase 30: de 1 a 5 abajo,
-de 6 a 9 arriba, sobre el total y solo en efectivo). Después el cliente habló de redondear también
-a $50 o $100, que por arriba sería cobrar de más. **Santiago decidió no hacer ningún redondeo**, y
-la fase 30 se deshizo con `git revert` antes de instalarse. El efectivo se cobra exacto.
+*2026-10-24; retirada el 2026-12-12 y **repuesta el 2026-12-14**.* **Estado:** construida (fase 30
+de `PLAN.md`), sin instalar. **Decide:** Santiago, a partir de un pedido del cliente.
+
+**Contexto.** El cliente pidió redondear porque ya no circulan las monedas de $1 y $5. Su regla
+("5 o más, arriba") no coincide con la ley en el 5. Después habló de redondear a $50 o $100. El
+2026-12-12 Santiago decidió no redondear y la fase se deshizo antes de instalarse; el 2026-12-14
+la pidió de nuevo, eligiendo entre cuatro opciones.
+
+**Decisión.**
+
+1. **La regla de la ley:** si el total termina en 1 a 5 se baja a la decena; en 6 a 9, se sube.
+2. **Solo en efectivo.** Con débito y crédito se cobra exacto.
+3. **Sobre el total de la venta**, no producto por producto: es lo que dice la ley, y redondear
+   cada línea acumularía diferencias.
+4. **Lo calcula el servidor** y la caja lo muestra, como el recargo de los cigarros.
+5. **Sin columna nueva:** va dentro de `venta.total_clp`; el redondeo de una venta es la
+   diferencia con subtotal − descuento + recargo. El arqueo y el cierre cuadran sin tocarlos.
+
+**Alternativas descartadas (2026-12-14).** La regla del cliente: cobra $5 de más en los totales
+que terminan en 5, fuera de la ley. A $50 o $100: hacia arriba es cobrar de más; siempre hacia
+abajo es legal, pero la tienda pierde en promedio $25 o $50 por venta en efectivo. Cobrar exacto:
+el cajero redondea de cabeza y el arqueo casi nunca cuadra.
+
+**Consecuencias.** Un total en efectivo de $5 se cobra $0, como manda la ley. Las ventas
+anteriores no cambian. Va en el protocolo 12, con las fases 29 y 31 a 34.

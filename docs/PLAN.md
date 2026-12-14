@@ -413,8 +413,8 @@ Boleta electrónica, impresoras y cajón de dinero **quedan fuera**: es otro pro
 
 **Dónde está todo:** rama `diseño`. `main` tiene hasta la fase 27 (PR #14, fusionado el
 2026-10-13); **las fases 28, 29 y 31 están en `diseño`, sin subir a GitHub**; la 30 se construyó
-y se retiró. **978 pruebas en verde.** Esquema de la base en la **versión 10** (fases 32 a 34),
-protocolo entre cajas en la **12** (fases 29 y 31 a 34).
+se retiró y se repuso el 2026-12-14. **1003 pruebas en verde.** Esquema de la base en la **versión 10** (fases 32 a 34),
+protocolo entre cajas en la **12** (fases 29 a 34).
 
 **Cotizado el 2026-12-12:** $250.000 por las fases 25, 26, 27 y 31, con la instalación, en dos
 pagos (nota "Cotización mejoras de octubre a diciembre 2026" en la bóveda). Las 28 y 29 fueron
@@ -422,8 +422,8 @@ arreglos dentro de la marcha blanca y no se cobran.
 
 **La tienda funciona con las fases 27 y 28 desde el 2026-10-24**: instaladas en los dos PC
 (confirmado por Santiago). *Por confirmar:* si se hizo la prueba de que la dirección del cable se
-repone sola (punto 3 de `LEEME-PRIMERO.txt`). **Próxima visita: las fases 29 y 31** (protocolo 12: los
-dos PC el mismo día), con la 32, la 33 y la 34 (categorías, stock mínimo, informe de reposición,
+repone sola (punto 3 de `LEEME-PRIMERO.txt`). **Próxima visita: las fases 29 a 31** (protocolo 12: los
+dos PC el mismo día; la 30 es el redondeo del efectivo), con la 32, la 33 y la 34 (categorías, stock mínimo, informe de reposición,
 proveedores y su pantalla), y arreglar en la tienda el "lays" y el Raid (ver fase 29).
 
 Antes, la tienda funcionaba con la versión de la fase 26 desde el **2026-10-10**: los dos PC
@@ -1181,11 +1181,29 @@ ficha de CCU con cuántos productos suyos hay que pedir.
 
 ---
 
-## Fase 30 — Redondear el efectivo · **retirada** (D-043)
+## Fase 30 — En efectivo se cobra a la decena (D-043) ✅ en código
 
-*Construida el 2026-10-24, retirada el 2026-12-12 sin instalarse.* Cobraba el efectivo a la
-decena según la Ley 20.956. Santiago decidió no hacer ningún redondeo: se deshizo con `git
-revert`. El efectivo se cobra exacto, como siempre.
+*Construida el 2026-10-24, retirada el 2026-12-12 sin instalarse y **repuesta el 2026-12-14**
+(Santiago eligió la regla de la ley).* **Pedido por el cliente**, porque en Chile ya no se paga
+con monedas de $1 y $5; se nota sobre todo en lo que se vende por peso ($2.797). Como la **Ley
+20.956**: **de 1 a 5 se baja, de 6 a 9 se sube**, **solo en efectivo**, sobre el **total** de la
+venta y no producto por producto.
+
+- [x] `services/venta.redondeo_efectivo` y `Carrito.redondeo_clp`; `total_con(EFECTIVO)` ya
+      redondeado. **Lo decide el servidor**, como el recargo: la caja solo lo muestra
+- [x] Sin cambio de base: el redondeo va dentro de `venta.total_clp`, y `Venta.redondeo_clp` es
+      la diferencia con subtotal − descuento + recargo. El arqueo suma `total_clp`, así que **el
+      efectivo esperado es lo que de verdad entró al cajón**
+- [x] Pantalla de venta: fila "REDONDEO" en efectivo (la misma del recargo, que nunca va con
+      efectivo); el vuelto se calcula sobre el total redondeado
+- [x] Ventas del día y cierre muestran el redondeo de cada venta
+- [x] Pruebas: `test_redondeo_efectivo.py` (25), con la caja 2 contra un servidor de verdad
+- [x] Repuesta con `git revert` del revert: el código entró sin conflictos sobre las fases 31 a
+      34, y la suite entera pasa
+- [ ] Instalar con las fases 29 y 31 a 34 (protocolo 12)
+
+**Criterio de aceptación:** 350 g de jamón ($2.797) se cobran $2.800 en efectivo y $2.797 con
+débito; el cierre y el arqueo cuadran con lo cobrado.
 
 ---
 

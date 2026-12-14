@@ -71,7 +71,7 @@ class TestDescuento:
         self._aplicar(ventana, monkeypatch, porcentaje=True, valor=10)
 
         assert ventana.vista_venta.valor_descuento.text() == "-$229"
-        assert ventana.vista_venta.valor_total.text() == "$2.061"
+        assert ventana.vista_venta.valor_total.text() == "$2.060"  # $2.061 en efectivo (fase 30)
 
     def test_quitar_el_descuento(self, ventana, monkeypatch) -> None:
         ventana.vista_venta.agregar_por_codigo(COLA)

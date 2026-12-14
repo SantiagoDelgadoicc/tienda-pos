@@ -156,6 +156,8 @@ def verificar() -> int:
         # ahí el catálogo de muestra es como acabaron mezclados los 65 productos de ejemplo con
         # el catálogo real. Una base vacía y migrada no molesta: el primer arranque de verdad
         # pedirá crear al administrador.
+        # Respaldo antes de abrir, como al arrancar de verdad: abrir puede migrar la base.
+        crear_respaldo()
         conexion = abrir_base_datos(con_datos_demo=False)
         from .repositories import productos as repo_productos
 

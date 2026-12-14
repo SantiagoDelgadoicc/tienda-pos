@@ -11,6 +11,7 @@ import sqlite3
 
 from ..domain.errors import ProductoDuplicado
 from ..domain.models import Producto
+from ..utils.texto import patron_like
 
 _COLUMNAS = (
     "id, codigo_barras, nombre, precio_clp, stock, activo, creado_en, actualizado_en, por_peso, "
@@ -56,17 +57,17 @@ def obtener_por_id(conexion: sqlite3.Connection, producto_id: int) -> Producto |
 def buscar_por_nombre(
     conexion: sqlite3.Connection, texto: str, limite: int = 50
 ) -> list[Producto]:
-    """Búsqueda parcial por nombre, sin distinguir mayúsculas.
+    """Búsqueda parcial por nombre, sin distinguir mayúsculas ni tildes.
 
     Es el recurso del cajero cuando el código de barras está borrado o el producto no lo
     trae impreso. El patrón se pasa como parámetro, nunca concatenado, para que un nombre
     con comillas no rompa la consulta.
     """
-    patron = f"%{texto.strip()}%"
+    patron = patron_like(texto)
     filas = conexion.execute(
         f"SELECT {_COLUMNAS} FROM producto "
-        "WHERE activo = 1 AND nombre LIKE ? COLLATE NOCASE "
-        "ORDER BY nombre LIMIT ?",
+        "WHERE activo = 1 AND sin_tildes(nombre) LIKE ? ESCAPE '\\' "
+        "ORDER BY nombre COLLATE NOCASE LIMIT ?",
         (patron, limite),
     ).fetchall()
     return [_a_producto(f) for f in filas]

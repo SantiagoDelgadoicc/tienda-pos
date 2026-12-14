@@ -58,6 +58,7 @@ from ..utils import sonido
 from ..utils.money import formatear_clp, formatear_peso, precio_por_gramos
 from ..utils.scanner import DetectorLector
 from . import dialogos, estilos, iconos, movimiento, tablas
+from ..utils.texto import sin_tildes
 from .efectivo_view import pedir_apertura
 
 _logger = logging.getLogger(__name__)
@@ -671,10 +672,7 @@ class VentaView(QWidget):
 
     @staticmethod
     def _sin_tildes(texto: str) -> str:
-        import unicodedata
-
-        descompuesto = unicodedata.normalize("NFKD", texto.casefold())
-        return "".join(c for c in descompuesto if not unicodedata.combining(c))
+        return sin_tildes(texto)
 
     def _visibles_por_peso(self, texto: str) -> list[Producto]:
         """Los que tienen todas las palabras escritas, en cualquier orden y sin tildes."""

@@ -409,16 +409,20 @@ Boleta electrónica, impresoras y cajón de dinero **quedan fuera**: es otro pro
 | 23 | La caja principal se congelaba en la tienda | ✅ 2026-09-26 |
 | 24 | Los cajeros pueden crear productos (D-038) | **siguiente** |
 
-### Cómo retomar (estado al 2026-12-12)
+### Cómo retomar (estado al 2026-12-14)
 
 **Dónde está todo:** rama `diseño`. `main` tiene hasta la fase 27 (PR #14, fusionado el
 2026-10-13); **las fases 28, 29 y 31 están en `diseño`, sin subir a GitHub**; la 30 se construyó
-se retiró y se repuso el 2026-12-14. **1003 pruebas en verde.** Esquema de la base en la **versión 10** (fases 32 a 34),
+se retiró y se repuso el 2026-12-14. **1012 pruebas en verde.** Esquema de la base en la **versión 10** (fases 32 a 34),
 protocolo entre cajas en la **12** (fases 29 a 34).
 
-**Cotizado el 2026-12-12:** $250.000 por las fases 25, 26, 27 y 31, con la instalación, en dos
+**Cotizado el 2026-12-14:** $400.000 por las fases 25 a 27 y 30 a 34, con la instalación, en dos
 pagos (nota "Cotización mejoras de octubre a diciembre 2026" en la bóveda). Las 28 y 29 fueron
 arreglos dentro de la marcha blanca y no se cobran.
+
+**Revisado antes de instalar el 2026-12-14** (ver "Revisión antes de la visita", más abajo): la
+base de la versión instalada se actualiza sin perder nada, las dos cajas por la red, y se
+arreglaron dos cosas.
 
 **La tienda funciona con las fases 27 y 28 desde el 2026-10-24**: instaladas en los dos PC
 (confirmado por Santiago). *Por confirmar:* si se hizo la prueba de que la dirección del cable se
@@ -1178,6 +1182,38 @@ donde llenar esos datos y **asignar desde ahí qué productos trae cada proveedo
 **Criterio de aceptación:** en la tienda, el dueño crea "CCU" con su contacto y correo, le marca
 sus productos desde la pantalla Proveedores, pide "Reponer (PDF)" y al final del informe sale la
 ficha de CCU con cuántos productos suyos hay que pedir.
+
+---
+
+## Revisión antes de la visita (2026-12-14) ✅
+
+Antes de instalar las fases 29 a 34, una prueba de punta a punta contra **la versión que está en
+la tienda** (`975013e`), sin el respaldo real (no había pendrive):
+
+- [x] Con el programa instalado se armó una base v8 como la de la tienda: 20.075 productos,
+      cigarros, por peso, el Raid y el "lays" dados de baja, 60 ventas en los tres medios y las
+      dos cajas abiertas con retiro y pago a proveedor
+- [x] **Actualizarla a la v10** con el programa nuevo: 30 ms; integridad y claves foráneas bien;
+      productos, ventas, líneas, usuarios, turnos, movimientos, stock, precios y totales
+      **idénticos**; las tres categorías creadas una sola vez aunque se abra dos veces; las
+      ventas viejas sin redondeo
+- [x] **Por la red**, con la caja 2: 80 comprobaciones del redondeo (1–5 baja, 6–9 sube, $5 → $0,
+      tarjeta exacta, cigarros con recargo, pan por monto), productos dados de baja y
+      reactivarlos, categorías, proveedores con sus fichas y errores, mínimos, informe, arqueo
+      (el cierre cuadra exacto con el redondeo) y cierre por caja. **Sin fallas**
+- [x] **Versiones mezcladas:** caja vieja con servidor nuevo y al revés, las dos avisan al arrancar
+      y no dejan trabajar
+- [x] Velocidad: escanear por la red, igual que la versión instalada (unos 20 ms); el PDF con
+      3.250 productos, 3 s; Productos con 20.000 filas, 0,6 s. Cada pantalla abierta sobre la base
+      actualizada, con letra muy grande, sin errores
+- [x] `PuntoYFamaCaja.exe --verificar` sobre una copia de la base v8: CORRECTO
+- [x] **Arreglado: buscar por nombre no ignoraba las tildes.** `LIKE ... COLLATE NOCASE` de SQLite
+      solo iguala mayúsculas en letras sin tilde: "jamon" no encontraba "Jamón", ni "ñoquis" a
+      "ÑOQUIS". Ahora se compara sin tildes ni mayúsculas (`utils/texto.py`, una función
+      `sin_tildes` registrada en cada conexión), y `%` y `_` se buscan tal cual. Venía de antes
+- [x] **Arreglado: `--verificar` no respaldaba antes de abrir la base**, y abrirla la migra. En la
+      tienda no era un riesgo (el `.bat` respalda primero), pero ahora respalda como el arranque
+- [x] Pruebas: `test_busqueda_sin_tildes.py` (9)
 
 ---
 

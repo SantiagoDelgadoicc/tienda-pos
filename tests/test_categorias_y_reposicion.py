@@ -390,9 +390,27 @@ class TestPantalla:
         dialogo = pv.DialogoCategoria(3, [Categoria("Bebidas", 1, 4)], vista)
         assert dialogo.existente().nombre == "Bebidas"
         assert dialogo.boton_borrar.isEnabled()
-        dialogo.campo.setEditText("Algo nuevo")
+        dialogo.campo.setCurrentIndex(0)  # (Sin categoría)
         assert dialogo.existente() is None and not dialogo.boton_borrar.isEnabled()
-        assert dialogo.categoria == "Algo nuevo"
+        dialogo.deleteLater()
+
+    def test_la_categoria_se_elige_de_la_lista_y_nueva_la_agrega(self, vista, monkeypatch) -> None:
+        """Se elige, no se escribe (2026-12-14): así no nacen "Abarrote" y "abarrotes"."""
+        from tienda_pos.domain.models import Categoria
+        from tienda_pos.ui import dialogos
+        from tienda_pos.ui import productos_view as pv
+
+        dialogo = pv.DialogoCategoria(3, [Categoria("Bebidas", 1, 4)], vista)
+        assert not dialogo.campo.isEditable()
+        monkeypatch.setattr(dialogos, "pedir_texto", lambda *a, **k: "  Lácteos ")
+        pv.agregar_categoria(dialogo.campo, dialogo)
+        assert dialogo.categoria == "Lácteos" and dialogo.existente() is None
+        monkeypatch.setattr(dialogos, "pedir_texto", lambda *a, **k: "bebidas")
+        pv.agregar_categoria(dialogo.campo, dialogo)
+        assert dialogo.categoria == "Bebidas" and dialogo.campo.count() == 3  # no la repite
+        monkeypatch.setattr(dialogos, "pedir_texto", lambda *a, **k: None)
+        pv.agregar_categoria(dialogo.campo, dialogo)
+        assert dialogo.categoria == "Bebidas"
         dialogo.deleteLater()
 
     def test_el_formulario_del_producto_lleva_la_categoria(self, vista) -> None:

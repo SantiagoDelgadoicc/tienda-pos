@@ -33,6 +33,7 @@ from ..domain.models import Categoria, Producto, Proveedor, Usuario
 from ..red.sesion import Sesion
 from ..utils.money import formatear_clp, formatear_peso, parsear_clp
 from . import dialogos, movimiento, tablas
+from .widgets.desplegable import Desplegable
 from .proveedores_dialogo import DialogoElegirProveedores, DialogoProveedores, nombres_de
 
 _COLUMNAS = ("Código de barras", "Producto", "Precio", "Stock", "Categoría", "Proveedores")
@@ -100,12 +101,12 @@ class DialogoProducto(QDialog):
         self.campo_precio.setPlaceholderText("1290")
         columna.addWidget(self.campo_precio)
 
-        # Categoría (fase 32): de la lista, o una nueva escribiéndola.
+        # Categoría (fase 32): se elige de la lista; "Nueva…" agrega una que falte.
         columna.addWidget(QLabel("Categoría"))
         self.campo_categoria = selector_de_categoria(
             categorias or [], producto.categoria_id if producto else None
         )
-        columna.addWidget(self.campo_categoria)
+        columna.addLayout(fila_de_categoria(self.campo_categoria, self))
 
         # Proveedores (fase 33): pueden ser varios; se marcan en una lista aparte.
         columna.addWidget(QLabel("Proveedores"))
@@ -253,16 +254,42 @@ class DialogoProducto(QDialog):
 
 
 def selector_de_categoria(categorias: list[Categoria], actual: int | None) -> QComboBox:
-    """Las categorías existentes, editable para escribir una nueva (fase 32)."""
-    selector = QComboBox()
-    selector.setEditable(True)
-    selector.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
+    """Las categorías existentes, para elegir de la lista (fase 32). No se escribe en él: así no
+    nacen "Abarrote" y "abarrotes" por un error de tipeo. Una nueva se agrega con "Nueva…"."""
+    selector = Desplegable()
     selector.addItem(SIN_CATEGORIA, None)
     for categoria in categorias:
         selector.addItem(categoria.nombre, categoria.id)
     indice = selector.findData(actual) if actual is not None else 0
     selector.setCurrentIndex(max(0, indice))
     return selector
+
+
+def fila_de_categoria(selector: QComboBox, padre: QWidget) -> QHBoxLayout:
+    """El selector con el botón "Nueva…" al lado."""
+    fila = QHBoxLayout()
+    fila.setSpacing(8)
+    fila.addWidget(selector, 1)
+    boton = QPushButton("Nueva…")
+    boton.setToolTip("Agregar a la lista una categoría que no está")
+    boton.clicked.connect(lambda: agregar_categoria(selector, padre))
+    fila.addWidget(boton)
+    return fila
+
+
+def agregar_categoria(selector: QComboBox, padre: QWidget | None) -> None:
+    """Pide el nombre de una categoría nueva y la deja elegida en el selector. Se crea de verdad
+    al guardar; si ya estaba en la lista (sin mirar mayúsculas), se elige esa."""
+    nombre = dialogos.pedir_texto(padre, "Nueva categoría", "Nombre de la categoría nueva")
+    nombre = " ".join((nombre or "").split())
+    if not nombre or nombre == SIN_CATEGORIA:
+        return
+    for indice in range(selector.count()):
+        if selector.itemText(indice).casefold() == nombre.casefold():
+            selector.setCurrentIndex(indice)
+            return
+    selector.addItem(nombre, None)
+    selector.setCurrentIndex(selector.count() - 1)
 
 
 def texto_de_categoria(selector: QComboBox) -> str:
@@ -302,14 +329,13 @@ class DialogoCategoria(QDialog):
         titulo.setObjectName("tituloTarjeta")
         titulo.setWordWrap(True)
         columna.addWidget(titulo)
-        ayuda = QLabel("Elija una de la lista o escriba una nueva.")
+        ayuda = QLabel("Elija una de la lista.")
         ayuda.setObjectName("subtitulo")
         columna.addWidget(ayuda)
         self.campo = selector_de_categoria(categorias, None)
         self.campo.setCurrentIndex(1 if categorias else 0)
         self.campo.currentIndexChanged.connect(self._habilitar)
-        self.campo.editTextChanged.connect(self._habilitar)
-        columna.addWidget(self.campo)
+        columna.addLayout(fila_de_categoria(self.campo, self))
 
         administrar = QHBoxLayout()
         self.boton_renombrar = QPushButton("Cambiar nombre…")
@@ -522,7 +548,7 @@ class ProductosView(QWidget):
         fila.addWidget(self.campo_filtro, stretch=1)
 
         # Filtro por categoría (fase 32).
-        self.filtro_categoria = QComboBox()
+        self.filtro_categoria = Desplegable()
         self.filtro_categoria.setMinimumWidth(220)
         self.filtro_categoria.currentIndexChanged.connect(self._pintar)
         fila.addWidget(self.filtro_categoria)

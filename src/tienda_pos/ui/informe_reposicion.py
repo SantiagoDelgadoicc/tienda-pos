@@ -73,7 +73,7 @@ def html_del_informe(
                 "<tr>"
                 f"<td>{escape(producto.nombre)}</td>"
                 f'<td class="proveedor">{escape(", ".join(proveedores.get(producto.id, [])))}</td>'
-                f'<td class="codigo">{escape(producto.codigo_barras)}</td>'
+                f'<td class="codigo" nowrap>{escape(producto.codigo_barras)}</td>'
                 f'<td align="right"{negativo}>{producto.stock}</td>'
                 f'<td align="right" class="codigo">{_minimo(producto, minimo)}</td>'
                 '<td class="pedido"></td>'
@@ -109,7 +109,7 @@ def html_del_informe(
      productos en su mínimo de stock o por debajo (el general: {minimo}) ·
      {len(productos)} en total</p>
   <table width="100%" cellspacing="0" cellpadding="5">
-    <tr><th width="33%">Producto</th><th width="21%">Proveedor</th><th width="14%">Código</th><th width="8%" align="right">Quedan</th><th width="8%" align="right">Mínimo</th><th width="16%">Pedido</th></tr>
+    <tr><th width="30%">Producto</th><th width="20%">Proveedor</th><th width="17%" nowrap>Código</th><th width="10%" align="right" nowrap>Quedan</th><th width="10%" align="right" nowrap>Mínimo</th><th width="13%">Pedido</th></tr>
     {''.join(filas)}
   </table>
   {nota}

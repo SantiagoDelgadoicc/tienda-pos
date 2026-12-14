@@ -1161,12 +1161,14 @@ donde llenar esos datos y **asignar desde ahí qué productos trae cada proveedo
       casillas, los que ya trae primero, buscador y "Ver solo los marcados"
 - [x] El botón "Proveedores" de Productos sigue, para agregar o quitar un proveedor a los
       productos marcados en la lista
-- [x] **Informe rehecho:** logotipo y nombre del negocio, "Informe de reposición" con la fecha
-      larga y quién lo preparó, filete rojo de la marca, cuatro cifras arriba (por reponer, sin
-      stock, categorías, sin proveedor), una tabla por categoría cuya cabecera se repite si sigue
-      en la página siguiente, lo agotado en rojo, "Sin proveedor" donde falta, y al final
-      **"Contacto de proveedores"**: los de este pedido, con contacto, teléfono, correo,
-      descripción y cuántos productos suyos hay que reponer. Pie con "Página X de Y" en cada hoja
+- [x] **Informe rehecho, sobrio como una factura** (Santiago pidió primero "más profesional" y,
+      al ver una versión con logotipo, colores y cifras en recuadros, "lo más simple pero funcional
+      e informativo posible"): en blanco y negro, sin logotipo ni colores. Arriba el negocio, la
+      fecha larga y quién lo preparó, y una línea con cuántos hay por reponer, sin stock y sin
+      proveedor; una sola tabla con una fila por categoría, cuyos títulos se repiten en cada hoja;
+      lo agotado en negrita; "Sin proveedor" donde falta; y al final **"Contacto de
+      proveedores"**: los de este pedido, con contacto, teléfono, correo, descripción y cuántos
+      productos suyos hay que reponer. "Página X de Y" al pie de cada hoja
 - [x] Protocolo: `crear_proveedor` y `editar_proveedor` llevan la ficha, y una operación nueva,
       `fijar_productos_de_proveedor`. Sigue en la **12**, que todavía no se instala
 - [x] Pruebas: `test_proveedores_ficha.py` (37)

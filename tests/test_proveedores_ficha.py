@@ -245,11 +245,14 @@ class TestInforme:
         html = inf.html_del_informe(
             productos, {1: "Bebidas"}, 5, datetime(2026, 12, 14, 10, 5), proveedores, fichas, "Ana"
         )
-        assert "Informe de reposición" in html and "14 de diciembre de 2026, 10:05" in html
-        assert "Preparado por Ana" in html and "Botillería y market" in html
-        assert "por reponer" in html and "sin stock" in html and "sin proveedor" in html
-        assert "Sin proveedor" in html  # en la fila de Bolsas
-        assert "<img" not in html  # sin logo si no se pide
+        assert "Informe de reposición" in html and "Fecha: 14 de diciembre de 2026, 10:05" in html
+        assert "Preparado por: Ana" in html and "Botillería y market" in html
+        assert "Productos por reponer: <b>3</b>" in html and "Sin stock: <b>1</b>" in html
+        assert "Sin proveedor: <b>1</b>" in html
+        assert ">Sin proveedor</td>" in html  # en la fila de Bolsas
+        # Sobrio, como una factura (Santiago, 2026-12-14): sin logotipo ni colores.
+        assert "<img" not in html and "bgcolor" not in html
+        assert "Bebidas (2)" in html and "Sin categoría (1)" in html
 
     def test_sin_fichas_ni_vinculos_no_hay_seccion_vacia(self) -> None:
         from tienda_pos.ui import informe_reposicion as inf

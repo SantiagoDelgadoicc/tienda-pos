@@ -287,8 +287,9 @@ class TestPdf:
 
         html = inf.html_del_informe(self._productos(), {1: "Bebidas", 2: "Snacks"}, 5, datetime(2026, 12, 12, 9, 30))
         assert "12 de diciembre de 2026, 09:30" in html and "mínimo general es 5" in html
-        assert ">3</span><br>" in html and "por reponer" in html
-        assert "color:#b91c1c" in html and ">-3<" in html
+        assert "Productos por reponer: <b>3</b>" in html
+        # Lo que se acabó va en negrita, no en color: el informe es en blanco y negro.
+        assert "<b>-3</b>" in html and "<b>0</b>" in html and "color:#b" not in html
         assert "vendida sin estar cargada" in html
 
     def test_escribe_el_pdf(self, tmp_path) -> None:

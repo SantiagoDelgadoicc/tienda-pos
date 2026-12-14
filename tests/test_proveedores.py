@@ -282,7 +282,7 @@ class TestPdf:
         ]
         proveedores = {1: ["Coca Cola", "Mayorista & Cía"], 2: []}
         html = inf.html_del_informe(productos, {1: "Bebidas"}, 5, datetime(2026, 12, 13), proveedores)
-        assert ">PROVEEDOR<" in html
+        assert ">Proveedor<" in html
         assert "Coca Cola, Mayorista &amp; Cía" in html
         # Sigue agrupado por categoría.
         assert html.index("Bebidas") < html.index("Cola") < html.index("Sin categoría")

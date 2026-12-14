@@ -211,8 +211,8 @@ deshizo con un `git revert`. **El efectivo se cobra exacto.**
 - Descuento manual aplicable a la venta entera o a un producto concreto.
 - **Proveedores, desde el 2026-12-14 (D-046):** una pantalla propia en la barra lateral, con la
   ficha de contacto de cada proveedor (contacto, teléfono, correo y descripción) y los productos
-  que trae, para cualquier empleado. El informe de reposición se rehízo más formal y termina con
-  esas fichas.
+  que trae, para cualquier empleado. El informe de reposición es sobrio, como una factura (sin logo
+  ni colores, por pedido de Santiago), y termina con esas fichas.
 - **Productos, desde el 2026-10-05 (D-038):** cualquier usuario con sesión hace en Productos lo
   mismo que el administrador —crear, cambiar precio y stock, dar de baja, ver pendientes— sin PIN.
   Se aceptó el riesgo de que hoy no queda rastro de quién cambió qué (D-018, sin construir).

@@ -1573,10 +1573,11 @@ llenarla y marcar desde ahí los productos de cada uno.
 2. **Una pantalla en la barra lateral**, "Proveedores", para cualquier empleado como Productos
    (D-038). Desde ella se marca qué productos trae cada proveedor; el botón de Productos sigue para
    agregar un proveedor a muchos productos marcados en la lista.
-3. **El informe** lleva el logotipo, un resumen en cifras, una tabla por categoría que repite su
-   cabecera al cambiar de página, el número de página en cada hoja y, al final, **la ficha de cada
-   proveedor que aparece**, con cuántos productos suyos hay que reponer. Sigue agrupado por
-   categoría (D-045).
+3. **El informe es sobrio, como una factura** (Santiago, tras descartar una versión con logotipo,
+   colores y cifras en recuadros): blanco y negro, una sola tabla agrupada por categoría (D-045)
+   con los títulos repetidos en cada hoja, lo agotado en negrita, el número de página al pie y, al
+   final, **los datos de contacto de cada proveedor que aparece**, con cuántos productos suyos hay
+   que reponer.
 
 **Consecuencias.** Las columnas nuevas van en la migración 10, que no se ha instalado en la tienda.
 Protocolo 12, con las fases 29 y 31 a 33.

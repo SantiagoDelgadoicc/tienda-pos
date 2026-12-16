@@ -74,8 +74,10 @@ _ESPERA_NOMBRE_MS = 180
 _MAX_NOMBRES = 30
 
 #: Cuánto se queda a la vista el aviso de una venta con vuelto: lo que dura contar el vuelto en
-#: la mano, no los cinco segundos de un escaneo. El siguiente producto lo reemplaza igual.
-_MENSAJE_VUELTO_MS = 30_000
+#: la mano. Eran 30 s; desde la fase 31 el aviso flota sobre la lista por peso y la tapaba medio
+#: minuto ("se queda pegado", 2026-12-16): Santiago lo dejó en 5 s, como los demás. Además se
+#: quita en cuanto el cajero escribe o escanea el siguiente producto (`_quitar_aviso_de_vuelto`).
+_MENSAJE_VUELTO_MS = 5_000
 
 #: Un código de barras al final de lo escrito en la búsqueda por nombre: alguien empezó a
 #: escribir, se arrepintió y pasó el producto por la pistola sin volver al campo del código.
@@ -313,6 +315,7 @@ class VentaView(QWidget):
         self.campo_codigo.setClearButtonEnabled(True)
         self.campo_codigo.returnPressed.connect(self._procesar_codigo)
         self.campo_codigo.textEdited.connect(self._teclear)
+        self.campo_codigo.textEdited.connect(self._quitar_aviso_de_vuelto)
         # Qt coloca la acción dentro del campo y desplaza el texto: es la forma de tener el
         # icono ahí dentro sin montar un contenedor con el campo sin borde.
         self._icono_campo = self.campo_codigo.addAction(
@@ -337,6 +340,7 @@ class VentaView(QWidget):
             QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
         )
         self.campo_nombre.textEdited.connect(self._teclear_nombre)
+        self.campo_nombre.textEdited.connect(self._quitar_aviso_de_vuelto)
         self.campo_nombre.returnPressed.connect(self._enter_en_nombre)
         self._icono_nombre = self.campo_nombre.addAction(
             iconos.icono("buscar", 20, estilos.actual.texto_apagado),
@@ -1589,6 +1593,7 @@ class VentaView(QWidget):
                 f"\nVuelto: {formatear_clp(vuelto)}",
                 exito=True,
                 duracion_ms=_MENSAJE_VUELTO_MS,
+                de_vuelto=True,
             )
         else:
             self._avisar(
@@ -1932,8 +1937,17 @@ class VentaView(QWidget):
             rect.setRight(self.tabla.viewport().width())
             self.tabla.viewport().update(rect)
 
-    def _avisar(self, texto: str, exito: bool, duracion_ms: int = _MENSAJE_MS) -> None:
+    def _quitar_aviso_de_vuelto(self, *_args) -> None:
+        """El vuelto ya se contó: el cajero empezó con el siguiente cliente."""
+        if getattr(self, "_aviso_de_vuelto", False):
+            self._aviso_de_vuelto = False
+            self._retirar_aviso()
+
+    def _avisar(
+        self, texto: str, exito: bool, duracion_ms: int = _MENSAJE_MS, de_vuelto: bool = False
+    ) -> None:
         """Muestra un mensaje breve en la columna de totales. Ver `_aviso`."""
+        self._aviso_de_vuelto = de_vuelto
         sonido.exito() if exito else sonido.error()
         self.mensaje.setText(texto)
         self.mensaje.setObjectName("mensajeExito" if exito else "mensajeError")

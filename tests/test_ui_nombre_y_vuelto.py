@@ -292,7 +292,7 @@ class TestCobroEnEfectivo:
     def avisos(self, vista, monkeypatch):
         anotados: list[tuple[str, int | None]] = []
         monkeypatch.setattr(
-            vista, "_avisar", lambda texto, exito, duracion_ms=None: anotados.append((texto, duracion_ms))
+            vista, "_avisar", lambda texto, exito, duracion_ms=None, **_: anotados.append((texto, duracion_ms))
         )
         return anotados
 
@@ -305,6 +305,22 @@ class TestCobroEnEfectivo:
         texto, duracion = avisos[-1]
         assert texto.endswith("Vuelto: $2.710") and duracion == venta_view._MENSAJE_VUELTO_MS
         assert len(repo_ventas.del_dia(conexion)) == 1
+
+    def test_el_aviso_del_vuelto_se_va_al_seguir_vendiendo(self, vista, pagos) -> None:
+        """Flotaba 30 s sobre la lista por peso y parecía pegado (2026-12-16): ahora dura 5 s y
+        se va en cuanto se escribe o escanea el siguiente producto."""
+        assert venta_view._MENSAJE_VUELTO_MS == 5_000
+        pagos[0].append((True, 5000))
+        vista.agregar_por_codigo(COLA)
+        vista.cobrar()
+        assert vista.mensaje.isVisible() and "Vuelto" in vista.mensaje.text()
+        assert vista._temporizador_mensaje.interval() == 5_000
+        vista.campo_codigo.textEdited.emit("7")
+        assert not vista.mensaje.isVisible() or vista._fundido_mensaje.saliendo
+        # Un aviso normal no se quita al teclear: es el resultado del escaneo de recién.
+        vista.agregar_por_codigo(COLA)
+        vista.campo_nombre.textEdited.emit("p")
+        assert vista.mensaje.isVisible() and not vista._fundido_mensaje.saliendo
 
     def test_pago_justo_no_habla_de_vuelto(self, vista, pagos, avisos) -> None:
         pagos[0].append((True, None))

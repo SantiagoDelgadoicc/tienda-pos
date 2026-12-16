@@ -227,7 +227,7 @@ class TestPantallaDeCobro:
 
     def test_el_aviso_dice_el_medio(self, ventana, monkeypatch) -> None:
         avisos = []
-        monkeypatch.setattr(ventana.vista_venta, "_avisar", lambda texto, exito: avisos.append(texto))
+        monkeypatch.setattr(ventana.vista_venta, "_avisar", lambda texto, exito, **_: avisos.append(texto))
         ventana.vista_venta.elegir_medio_pago(MedioPago.CREDITO)
         self._cobrar(ventana, 0)
         assert avisos[-1].endswith("· Crédito.")

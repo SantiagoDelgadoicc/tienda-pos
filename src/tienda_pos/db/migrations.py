@@ -15,9 +15,13 @@ import sqlite3
 from collections.abc import Callable
 from pathlib import Path
 
-VERSION_ESQUEMA = 8
+VERSION_ESQUEMA = 10
 
 _RUTA_ESQUEMA = Path(__file__).with_name("schema.sql")
+
+# Las categorías de la tienda, que dio el cliente el 2026-12-14. Las crea la migración 9 y no
+# viven en config.py a propósito: una migración tiene que hacer siempre lo mismo.
+CATEGORIAS_INICIALES = ("Abarrotes", "Licorería", "Confitería")
 
 
 def _version_actual(conexion: sqlite3.Connection) -> int:
@@ -213,6 +217,68 @@ def _recargo_cigarros(conexion: sqlite3.Connection) -> None:
     )
 
 
+def _categorias_y_minimos(conexion: sqlite3.Connection) -> None:
+    """Añade las categorías de productos y el stock mínimo de cada uno (fase 32, D-044).
+
+    Una tabla y no un texto en el producto, por lo mismo que se pensó la "familia" en D-016:
+    "Bebidas" y "bebidas" no pueden ser dos categorías. Crea las tres de la tienda; los productos
+    que ya existían quedan sin categoría. Borrar una categoría deja a sus productos sin categoría, nunca los borra.
+    """
+    conexion.execute(
+        "CREATE TABLE categoria ("
+        " id INTEGER PRIMARY KEY AUTOINCREMENT,"
+        " nombre TEXT NOT NULL UNIQUE COLLATE NOCASE"
+        ")"
+    )
+    conexion.execute(
+        "ALTER TABLE producto ADD COLUMN categoria_id INTEGER "
+        "REFERENCES categoria (id) ON DELETE SET NULL"
+    )
+    conexion.execute("CREATE INDEX idx_producto_categoria ON producto (categoria_id)")
+    # Las tres que usa la tienda (2026-12-14). Se pueden renombrar o borrar como cualquier otra.
+    conexion.executemany(
+        "INSERT INTO categoria (nombre) VALUES (?)",
+        [(nombre,) for nombre in CATEGORIAS_INICIALES],
+    )
+    # El mínimo de cada producto, para el informe de reposición. Nulo: usa el general (`meta`),
+    # que es como quedan todos los que ya existían.
+    conexion.execute(
+        "ALTER TABLE producto ADD COLUMN stock_minimo INTEGER "
+        "CHECK (stock_minimo IS NULL OR stock_minimo >= 0)"
+    )
+
+
+def _proveedores(conexion: sqlite3.Connection) -> None:
+    """Añade los proveedores y de quién viene cada producto (fase 33, D-045).
+
+    Una tabla de proveedores y no un texto en el producto, como la categoría: "Coca Cola" y
+    "cocacola" no pueden ser dos. Y otra que los une, porque el cliente pidió que un producto
+    pueda venir de varios proveedores. Borrar un proveedor borra sus vínculos, no los productos.
+    """
+    conexion.execute(
+        "CREATE TABLE proveedor ("
+        " id INTEGER PRIMARY KEY AUTOINCREMENT,"
+        " nombre TEXT NOT NULL UNIQUE COLLATE NOCASE,"
+        " telefono TEXT NOT NULL DEFAULT '',"
+        # Fase 34: la ficha de contacto. Va en esta misma migración porque la 10 todavía no se
+        # instala en la tienda.
+        " contacto TEXT NOT NULL DEFAULT '',"
+        " correo TEXT NOT NULL DEFAULT '',"
+        " descripcion TEXT NOT NULL DEFAULT ''"
+        ")"
+    )
+    conexion.execute(
+        "CREATE TABLE producto_proveedor ("
+        " producto_id INTEGER NOT NULL REFERENCES producto (id) ON DELETE CASCADE,"
+        " proveedor_id INTEGER NOT NULL REFERENCES proveedor (id) ON DELETE CASCADE,"
+        " PRIMARY KEY (producto_id, proveedor_id)"
+        ")"
+    )
+    conexion.execute(
+        "CREATE INDEX idx_producto_proveedor_proveedor ON producto_proveedor (proveedor_id)"
+    )
+
+
 # Versión de destino -> función que lleva la base desde la versión anterior hasta ella.
 _MIGRACIONES: dict[int, Callable[[sqlite3.Connection], None]] = {
     1: _crear_esquema_inicial,
@@ -223,6 +289,8 @@ _MIGRACIONES: dict[int, Callable[[sqlite3.Connection], None]] = {
     6: _arqueo_de_caja,
     7: _venta_por_peso,
     8: _recargo_cigarros,
+    9: _categorias_y_minimos,
+    10: _proveedores,
 }
 
 

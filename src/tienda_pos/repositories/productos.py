@@ -11,10 +11,11 @@ import sqlite3
 
 from ..domain.errors import ProductoDuplicado
 from ..domain.models import Producto
+from ..utils.texto import patron_like
 
 _COLUMNAS = (
     "id, codigo_barras, nombre, precio_clp, stock, activo, creado_en, actualizado_en, por_peso, "
-    "es_cigarro"
+    "es_cigarro, categoria_id, stock_minimo"
 )
 
 
@@ -30,6 +31,8 @@ def _a_producto(fila: sqlite3.Row) -> Producto:
         actualizado_en=fila["actualizado_en"],
         por_peso=bool(fila["por_peso"]),
         es_cigarro=bool(fila["es_cigarro"]),
+        categoria_id=fila["categoria_id"],
+        stock_minimo=fila["stock_minimo"],
     )
 
 
@@ -54,18 +57,80 @@ def obtener_por_id(conexion: sqlite3.Connection, producto_id: int) -> Producto |
 def buscar_por_nombre(
     conexion: sqlite3.Connection, texto: str, limite: int = 50
 ) -> list[Producto]:
-    """Búsqueda parcial por nombre, sin distinguir mayúsculas.
+    """Búsqueda parcial por nombre, sin distinguir mayúsculas ni tildes.
 
     Es el recurso del cajero cuando el código de barras está borrado o el producto no lo
     trae impreso. El patrón se pasa como parámetro, nunca concatenado, para que un nombre
     con comillas no rompa la consulta.
     """
-    patron = f"%{texto.strip()}%"
+    patron = patron_like(texto)
     filas = conexion.execute(
         f"SELECT {_COLUMNAS} FROM producto "
-        "WHERE activo = 1 AND nombre LIKE ? COLLATE NOCASE "
-        "ORDER BY nombre LIMIT ?",
+        "WHERE activo = 1 AND sin_tildes(nombre) LIKE ? ESCAPE '\\' "
+        "ORDER BY nombre COLLATE NOCASE LIMIT ?",
         (patron, limite),
+    ).fetchall()
+    return [_a_producto(f) for f in filas]
+
+
+def por_peso_mas_vendidos(conexion: sqlite3.Connection, desde: str) -> list[Producto]:
+    """Los productos por peso activos, los más vendidos desde `desde` primero (fase 31).
+
+    Se cuentan líneas de venta, no gramos: lo que importa para un acceso rápido es cuántas
+    veces se pide, y el pan se pide mucho aunque sea poco peso cada vez. A igual cuenta, por
+    nombre. `desde` va en el formato de `venta.fecha_hora`.
+    """
+    filas = conexion.execute(
+        f"SELECT {_COLUMNAS} FROM producto "
+        "LEFT JOIN ("
+        "    SELECT l.producto_id, COUNT(*) AS veces FROM venta_linea l "
+        "    JOIN venta v ON v.id = l.venta_id WHERE v.fecha_hora >= ? "
+        "    GROUP BY l.producto_id"
+        ") AS vendidos ON vendidos.producto_id = producto.id "
+        "WHERE activo = 1 AND por_peso = 1 "
+        "ORDER BY COALESCE(vendidos.veces, 0) DESC, nombre COLLATE NOCASE",
+        (desde,),
+    ).fetchall()
+    return [_a_producto(f) for f in filas]
+
+
+def asignar_categoria(
+    conexion: sqlite3.Connection, producto_ids: list[int], categoria_id: int | None
+) -> None:
+    """Pone esa categoría (o ninguna) a esos productos. Debe ir dentro de una transacción."""
+    conexion.executemany(
+        "UPDATE producto SET categoria_id = ?, actualizado_en = datetime('now', 'localtime') "
+        "WHERE id = ?",
+        [(categoria_id, producto_id) for producto_id in producto_ids],
+    )
+
+
+def fijar_stock_minimo(
+    conexion: sqlite3.Connection, producto_ids: list[int], minimo: int | None
+) -> None:
+    """El mínimo propio de esos productos; None vuelve al general. Dentro de una transacción."""
+    conexion.executemany(
+        "UPDATE producto SET stock_minimo = ?, actualizado_en = datetime('now', 'localtime') "
+        "WHERE id = ?",
+        [(minimo, producto_id) for producto_id in producto_ids],
+    )
+
+
+def para_reponer(conexion: sqlite3.Connection, minimo: int) -> list[Producto]:
+    """Los productos activos por unidad con su mínimo o menos en stock (fase 32).
+
+    Cada uno con el suyo; los que no tienen, con `minimo`, el general.
+
+    Los por peso no entran: su stock son gramos que nadie pesa al recibir (D-037), y no avisa de
+    nada. Ordenados por categoría, los sin categoría al final, y por nombre.
+    """
+    filas = conexion.execute(
+        f"SELECT {_COLUMNAS} FROM producto "
+        "WHERE activo = 1 AND por_peso = 0 AND stock <= COALESCE(stock_minimo, ?) "
+        "ORDER BY categoria_id IS NULL, "
+        "(SELECT nombre FROM categoria WHERE categoria.id = producto.categoria_id) COLLATE NOCASE, "
+        "nombre COLLATE NOCASE",
+        (minimo,),
     ).fetchall()
     return [_a_producto(f) for f in filas]
 

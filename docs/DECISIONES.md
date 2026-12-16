@@ -1481,3 +1481,193 @@ legal cobrarlo. Pidió que el monto se pueda cambiar.
 **Consecuencias.** Migración de esquema 8 (dos columnas con valor por defecto: nada de lo
 guardado cambia) y protocolo 10: las dos cajas se actualizan en la misma visita, y el script
 respalda la base antes. Los cigarros que ya están cargados hay que marcarlos a mano en Productos.
+
+---
+
+## D-041 — La dirección del cable se vigila y se repone sola
+
+*2026-10-22.* **Estado:** construida (fase 28 de `PLAN.md`), sin instalar. **Decide:** Santiago
+pidió que el problema "no vuelva a ocurrir"; el mecanismo lo propuso Claude.
+
+**Contexto.** El 2026-10-21 la caja 2 no pudo vender. Su tarjeta de cable tenía
+`169.254.187.210`, la dirección que Windows se pone sola cuando la tarjeta pide una automática y
+nadie se la da, en vez de la fija `192.168.50.2`. El PC 1 estaba bien. Se arregló a distancia con
+`netsh ... static`. Algo, casi seguro una actualización de Windows o del controlador de la tarjeta,
+le borró la fija; y el kit, al ponerla, **no apagaba la automática (DHCP) de forma explícita**.
+Ese mismo día, aparte, el PC 1 había quedado con dos programas abiertos y el segundo no pudo
+abrir el puerto (WinError 10048); se arregló reiniciando.
+
+**Decisión.**
+
+1. **`_red_cable.ps1` apaga la automática** (`Set-NetIPInterface -Dhcp Disabled`) antes de poner
+   la fija.
+2. **Una tarea de Windows la vigila**: "Punto y Fama - Vigilar red", como SYSTEM, al encender (a
+   los 30 s) y cada 10 minutos. Comprueba la dirección guardada y, solo si falta, la repone y lo
+   anota en `C:\ProgramData\PuntoYFama\red\vigilar.log`. Si está bien no hace nada: reponerla
+   sin necesidad cortaría la red un instante en plena venta.
+3. **La tarjeta se reconoce por su MAC**, que no cambia aunque Windows la reinstale con otro
+   nombre. Si no la encuentra y hay más de una tarjeta de cable, no toca nada.
+4. **El script que corre como SYSTEM vive en una carpeta que solo SYSTEM y Administradores pueden
+   escribir**: si un usuario normal pudiera cambiarlo, tendría una puerta a administrador.
+5. **La caja 2 dice cuándo la culpa es suya** (`red/diagnostico.py`): si no tiene ninguna
+   dirección en la red de la principal, el aviso de arranque lo dice, en vez de mandar a revisar
+   la principal, que es lo que se hizo el 2026-10-21.
+6. **El programa no se abre dos veces en el mismo equipo** (añadido el 2026-10-24): la otra
+   causa de ese día. La segunda copia avisa y se cierra, en vez de abrirse sin servidor.
+7. Se instala con `PROTEGER-RED.bat`, que mira `red.json` para saber qué dirección poner, o con
+   `PASO-3`/`PASO-4`, que ahora también la dejan. No toca la base ni el programa.
+
+**Alternativas descartadas.** Pasar al wifi del router (D-020/sección 4 del despliegue: la
+dirección la cambiaría el router, que es peor). Que el programa repusiera la dirección: no tiene
+permisos de administrador, y no debe tenerlos.
+
+**Riesgo y cómo se deshace.** Es una pieza más que corre en los dos PC con permisos altos.
+Se quita con `schtasks /delete /tn "Punto y Fama - Vigilar red" /f` y borrando
+`C:\ProgramData\PuntoYFama`. Registrar la tarea y cambiar la dirección **no se pudo probar en el
+equipo de desarrollo**, que no tiene tarjeta de cable: se probó en simulado, y se prueba en la
+tienda reiniciando los dos PC.
+
+---
+
+## D-042 — Un código de un producto dado de baja se puede volver a usar, activándolo
+
+*2026-10-24.* **Estado:** construida (fase 29 de `PLAN.md`), sin instalar. **Decide:** Santiago,
+a partir de lo encontrado en el respaldo de la tienda.
+
+**Contexto.** Dar de baja un producto no lo borra (el historial de ventas lo necesita), así que su
+código sigue ocupado. Desde D-038 cualquier empleado puede darlo de baja, y nada en el programa
+mostraba los productos dados de baja: escanearlo decía "no está en el catálogo", y cargarlo de
+nuevo decía "ya existe", sin decir cuál. En la tienda terminaron cargando productos con códigos
+inventados (un "lays" desde septiembre; casi seguro un Raid).
+
+**Decisión.**
+
+1. **Al crear un producto con el código de uno dado de baja, se ofrece activar ese mismo
+   registro** con los datos nuevos. No se crea otro: el código es único, y así las ventas
+   anteriores siguen siendo del producto.
+2. **Escanear un código dado de baja dice de qué producto es** y que se active en Productos. No
+   se vende sin activarlo: dar de baja sigue significando "no se vende".
+3. **Todo "ya existe" nombra al producto que tiene el código.**
+
+**Alternativa descartada por ahora:** una lista de dados de baja en Productos, con botón
+"Activar". Es más pantalla para algo que se resuelve en el momento en que se necesita: al
+escanear o al cargar.
+
+**Consecuencias.** Protocolo 12 (los dos PC el mismo día). Sin cambio de base.
+
+---
+
+## D-046 — Pantalla Proveedores, ficha de contacto e informe más formal
+
+*2026-12-14.* **Estado:** construida (fase 34 de `PLAN.md`), sin instalar. **Decide:** Santiago.
+
+**Contexto.** Al ver el informe de la fase 33, Santiago pidió que fuera más profesional, que
+tuviera la información de contacto de los proveedores, y una pantalla propia de proveedores donde
+llenarla y marcar desde ahí los productos de cada uno.
+
+**Decisión.**
+
+1. **La ficha del proveedor** suma persona de contacto, correo y una descripción libre a lo que
+   había (nombre y teléfono). Todo opcional menos el nombre. Qué campos, lo eligió Claude: los que
+   sirven para hacer un pedido.
+2. **Una pantalla en la barra lateral**, "Proveedores", para cualquier empleado como Productos
+   (D-038). Desde ella se marca qué productos trae cada proveedor; el botón de Productos sigue para
+   agregar un proveedor a muchos productos marcados en la lista.
+3. **El informe es sobrio, como una factura** (Santiago, tras descartar una versión con logotipo,
+   colores y cifras en recuadros): blanco y negro, una sola tabla agrupada por categoría (D-045)
+   con los títulos repetidos en cada hoja, lo agotado en negrita, el número de página al pie y, al
+   final, **los datos de contacto de cada proveedor que aparece**, con cuántos productos suyos hay
+   que reponer.
+
+**Consecuencias.** Las columnas nuevas van en la migración 10, que no se ha instalado en la tienda.
+Protocolo 12, con las fases 29 y 31 a 33.
+
+---
+
+## D-045 — Proveedores de cada producto
+
+*2026-12-13.* **Estado:** construida (fase 33 de `PLAN.md`), sin instalar. **Decide:** Santiago,
+a partir de un pedido del cliente (el del 2026-12-12, punto 5 de D-044).
+
+**Decisión.**
+
+1. **Una lista de proveedores** (tabla `proveedor`), no un texto en el producto: "Coca Cola" y
+   "cocacola" no pueden ser dos.
+2. **Muchos a muchos** (Santiago): un proveedor trae varios productos y un producto puede venir de
+   varios proveedores. Los pares viven en `producto_proveedor`.
+3. **El informe de reposición sigue agrupado por categoría**, con el proveedor en una columna
+   (Santiago).
+4. Se agrega o quita un proveedor **a varios productos de una vez**, como la categoría, sin tocar
+   los otros proveedores de cada uno: el catálogo real tiene unos dos mil productos.
+5. **El teléfono, opcional**, lo agregó Claude: es lo que hace útil la hoja al llamar para pedir.
+   Si no sirve, se deja vacío.
+6. Cualquier empleado con sesión, como el resto de Productos (D-038).
+
+**Fuera de alcance.** El "pago a proveedor" de Efectivo (D-036) sigue con el nombre escrito a mano;
+unirlo a esta lista queda abierto.
+
+**Consecuencias.** Esquema 10, con migración de la base de la tienda: se prueba antes con una
+copia del respaldo real, junto con la 9. Protocolo 12, con las fases 29, 31 y 32.
+
+---
+
+## D-044 — Categorías de productos e informe de reposición
+
+*2026-12-12.* **Estado:** construida (fase 32 de `PLAN.md`), sin instalar. **Decide:** Santiago, a
+partir de un pedido del cliente.
+
+**Contexto.** El cliente pidió un documento con los productos que tienen poco stock o no tienen,
+cuánto queda y sus proveedores, y una categoría en los productos. **Reabre la "familia" de D-016**,
+retirada el 2026-09-14 porque el cliente dijo entonces que no le interesaba.
+
+**Decisión.**
+
+1. **La categoría es una tabla** (`categoria`), no un texto en el producto, por la misma razón que
+   D-016: "Bebidas" y "bebidas" no pueden ser dos. Una por producto, opcional. Borrarla deja a sus
+   productos sin categoría. **La base nueva trae las tres de la tienda: Abarrotes, Licorería y
+   Confitería** (las dio el cliente el 2026-12-14); se pueden renombrar o borrar como cualquiera.
+2. **Se asigna a varios productos de una vez**, porque el catálogo real tiene unos mil sin ella.
+3. **Cada producto con su stock mínimo, y uno general para los que no tienen** (pedido del
+   cliente el mismo día; Santiago había decidido antes uno único). El general vive en la base para
+   que valga en las dos cajas, 5 mientras no se cambie, y es con lo que empiezan los mil productos
+   que ya existen. Lo cambia cualquier empleado: solo cambia un informe.
+4. **El informe es un PDF para imprimir** (Santiago), agrupado por categoría y sin los productos
+   por peso.
+5. **Los proveedores quedan por decidir** ("Decisiones pendientes" en `PLAN.md`). *Decididos el
+   2026-12-13: D-045.*
+
+**Riesgo.** El informe es tan bueno como el stock cargado: hoy se corrige a mano sin historial
+(D-018 sin construir) y cualquier empleado lo cambia (D-038).
+
+**Consecuencias.** Esquema 9, con migración de la base de la tienda: se prueba antes con una copia
+del respaldo real. Protocolo 12, junto con las fases 29 y 31.
+
+---
+
+## D-043 — En efectivo, el total se redondea a la decena según la Ley 20.956
+
+*2026-10-24; retirada el 2026-12-12 y **repuesta el 2026-12-14**.* **Estado:** construida (fase 30
+de `PLAN.md`), sin instalar. **Decide:** Santiago, a partir de un pedido del cliente.
+
+**Contexto.** El cliente pidió redondear porque ya no circulan las monedas de $1 y $5. Su regla
+("5 o más, arriba") no coincide con la ley en el 5. Después habló de redondear a $50 o $100. El
+2026-12-12 Santiago decidió no redondear y la fase se deshizo antes de instalarse; el 2026-12-14
+la pidió de nuevo, eligiendo entre cuatro opciones.
+
+**Decisión.**
+
+1. **La regla de la ley:** si el total termina en 1 a 5 se baja a la decena; en 6 a 9, se sube.
+2. **Solo en efectivo.** Con débito y crédito se cobra exacto.
+3. **Sobre el total de la venta**, no producto por producto: es lo que dice la ley, y redondear
+   cada línea acumularía diferencias.
+4. **Lo calcula el servidor** y la caja lo muestra, como el recargo de los cigarros.
+5. **Sin columna nueva:** va dentro de `venta.total_clp`; el redondeo de una venta es la
+   diferencia con subtotal − descuento + recargo. El arqueo y el cierre cuadran sin tocarlos.
+
+**Alternativas descartadas (2026-12-14).** La regla del cliente: cobra $5 de más en los totales
+que terminan en 5, fuera de la ley. A $50 o $100: hacia arriba es cobrar de más; siempre hacia
+abajo es legal, pero la tienda pierde en promedio $25 o $50 por venta en efectivo. Cobrar exacto:
+el cajero redondea de cabeza y el arqueo casi nunca cuadra.
+
+**Consecuencias.** Un total en efectivo de $5 se cobra $0, como manda la ley. Las ventas
+anteriores no cambian. Va en el protocolo 12, con las fases 29 y 31 a 34.

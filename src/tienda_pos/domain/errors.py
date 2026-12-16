@@ -27,10 +27,31 @@ class ProductoNoEncontrado(ErrorDominio):
         super().__init__(f"No hay ningún producto con el código {codigo}.")
 
 
-class ProductoDuplicado(ErrorDominio):
-    def __init__(self, codigo: str) -> None:
+class ProductoDeBaja(ProductoNoEncontrado):
+    """El código es de un producto dado de baja (fase 29).
+
+    Hereda de `ProductoNoEncontrado` a propósito: para vender, un producto de baja no existe, y
+    toda pantalla que ya sabía qué hacer con un código desconocido sigue funcionando. Las que
+    pueden hacer algo mejor —decir de qué producto era, ofrecer activarlo— lo atrapan antes.
+
+    Existe por la tienda: un "lays" dado de baja en septiembre siguió ocupando su código. Lo
+    escanearon once veces como "no encontrado", y al cargarlo de nuevo el programa decía "ya
+    existe" sin que apareciera en ninguna lista. Terminaron cargándolo con un código inventado.
+    """
+
+    def __init__(self, codigo: str, nombre: str) -> None:
         self.codigo = codigo
-        super().__init__(f"Ya existe un producto con el código {codigo}.")
+        self.nombre = nombre
+        ErrorDominio.__init__(self, f"«{nombre}» (código {codigo}) está dado de baja.")
+
+
+class ProductoDuplicado(ErrorDominio):
+    def __init__(self, codigo: str, nombre: str | None = None) -> None:
+        self.codigo = codigo
+        if nombre:
+            super().__init__(f"Ya existe un producto con el código {codigo}: «{nombre}».")
+        else:
+            super().__init__(f"Ya existe un producto con el código {codigo}.")
 
 
 class DatosInvalidos(ErrorDominio):

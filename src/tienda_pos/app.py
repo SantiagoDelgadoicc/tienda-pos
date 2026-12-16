@@ -23,7 +23,7 @@ from . import config
 from .db.inicio import abrir_base_datos
 from .db.respaldo import cerrar_limpiamente, crear_respaldo
 from .domain.errors import ErrorDominio
-from .red import config_red
+from .red import config_red, diagnostico
 from .red.cliente import ServidorNoDisponible, SesionRemota, VersionIncompatible
 from .red.config_red import Modo
 from .red.sesion import Sesion, SesionLocal
@@ -156,6 +156,8 @@ def verificar() -> int:
         # ahí el catálogo de muestra es como acabaron mezclados los 65 productos de ejemplo con
         # el catálogo real. Una base vacía y migrada no molesta: el primer arranque de verdad
         # pedirá crear al administrador.
+        # Respaldo antes de abrir, como al arrancar de verdad: abrir puede migrar la base.
+        crear_respaldo()
         conexion = abrir_base_datos(con_datos_demo=False)
         from .repositories import productos as repo_productos
 
@@ -191,11 +193,8 @@ def reiniciar_admin() -> int:
     no habría dónde escribir el nombre ni dónde leer el PIN. Y **solo en el PC que guarda la
     base**: en la caja secundaria no hay base que tocar, y hacerlo por la red está excluido a
     propósito. Deja constancia en el registro (`auth.rescatar_administrador`) y hace un respaldo
-    antes de tocar nada.
+    antes de tocar nada. Con el programa abierto se niega (fase 28).
     """
-    from PySide6.QtWidgets import QInputDialog
-
-    from .ui.usuarios_view import DialogoPin
     from .utils.logging_setup import configurar
 
     config.asegurar_directorios()
@@ -211,6 +210,27 @@ def reiniciar_admin() -> int:
             "Ejecute --reiniciar-admin en la caja principal.",
         )
         return 1
+
+    # Con el programa abierto no: cambiaría la base por debajo de una caja que está vendiendo.
+    candado = tomar_candado()
+    if candado is None:
+        QMessageBox.warning(
+            None,
+            titulo,
+            f"{config.NOMBRE_COMERCIAL} está abierto en este equipo. Ciérrelo y vuelva a "
+            "intentarlo.",
+        )
+        return 1
+    try:
+        return _rescatar(titulo)
+    finally:
+        candado.unlock()
+
+
+def _rescatar(titulo: str) -> int:
+    from PySide6.QtWidgets import QInputDialog
+
+    from .ui.usuarios_view import DialogoPin
 
     nombre, aceptado = QInputDialog.getText(
         None,
@@ -242,6 +262,42 @@ def reiniciar_admin() -> int:
     return 0
 
 
+#: Archivo que marca que el programa está abierto en este equipo (fase 28).
+ARCHIVO_CANDADO = "programa.lock"
+
+
+def tomar_candado():  # -> QLockFile | None
+    """Marca que el programa está abierto en este equipo. None si ya lo estaba.
+
+    Lo que pasó el 2026-10-21 (y antes el 2026-09-26): en el PC 1 quedaron dos programas
+    abiertos; el segundo no pudo abrir el puerto, vendía, pero no atendía a la caja 2, y nadie
+    se daba cuenta de cuál era cuál. Con esto el segundo ni siquiera arranca.
+
+    `QLockFile` reconoce un candado abandonado por un programa que se cerró de golpe (mira si
+    su proceso sigue vivo), así que un corte de luz no deja el programa sin poder abrirse. Sin
+    caducidad por tiempo: un programa abierto toda la semana sigue siendo el dueño.
+    """
+    from PySide6.QtCore import QLockFile
+
+    candado = QLockFile(str(config.directorio_datos() / ARCHIVO_CANDADO))
+    candado.setStaleLockTime(0)
+    if candado.tryLock(0):
+        return candado
+    _logger.warning("El programa ya está abierto en este equipo: no se abre otra vez")
+    return None
+
+
+def _avisar_ya_abierto() -> None:
+    QMessageBox.information(
+        None,
+        f"{config.NOMBRE_COMERCIAL} ya está abierto",
+        f"{config.NOMBRE_COMERCIAL} ya está abierto en este equipo.\n\n"
+        "Use la ventana que ya está abierta: puede estar minimizada o detrás de otra. "
+        "Mire la barra de tareas, abajo.\n\n"
+        "Si no aparece en ningún lado o no responde, reinicie el equipo.",
+    )
+
+
 def ejecutar(demo: bool = False) -> int:
     """Punto de entrada. Devuelve el código de salida del proceso.
 
@@ -259,12 +315,20 @@ def ejecutar(demo: bool = False) -> int:
 
     app = _crear_aplicacion()
 
-    red = config_red.cargar()
-    _logger.info("Modo de funcionamiento: %s", red.modo)
+    candado = tomar_candado()
+    if candado is None:
+        _avisar_ya_abierto()
+        return 0
 
-    if red.modo is Modo.CAJA:
-        return _ejecutar_como_caja(app, red)
-    return _ejecutar_con_base_local(app, red, demo)
+    try:
+        red = config_red.cargar()
+        _logger.info("Modo de funcionamiento: %s", red.modo)
+
+        if red.modo is Modo.CAJA:
+            return _ejecutar_como_caja(app, red)
+        return _ejecutar_con_base_local(app, red, demo)
+    finally:
+        candado.unlock()
 
 
 def _ejecutar_con_base_local(
@@ -426,13 +490,25 @@ def _conectar_reintentando(sesion: SesionRemota, red: config_red.ConfiguracionRe
             return False
         except ServidorNoDisponible as error:
             _logger.warning("Sin conexión con el servidor: %s", error)
+            # Fase 28: si la culpa es de este equipo (perdió su dirección del cable), se dice,
+            # para no mandar a revisar la principal cuando está bien.
+            propio = diagnostico.motivo_local(red.servidor_host)
+            if propio:
+                consejo = (
+                    f"{propio}\n\nSi no se arregla solo en unos minutos, el encargado lo "
+                    "arregla con PROTEGER-RED.bat del pendrive. Después pulse Reintentar."
+                )
+            else:
+                consejo = (
+                    "Compruebe que el programa esté abierto en la caja principal y que este "
+                    "equipo tenga red. Después pulse Reintentar."
+                )
             respuesta = QMessageBox.warning(
                 None,
                 "La caja principal no responde",
                 f"{error}\n\n"
                 f"Se busca en: {red.servidor_host}:{red.puerto}\n\n"
-                "Compruebe que el programa esté abierto en la caja principal y que este "
-                "equipo tenga red. Después pulse Reintentar.",
+                f"{consejo}",
                 QMessageBox.StandardButton.Retry | QMessageBox.StandardButton.Cancel,
                 QMessageBox.StandardButton.Retry,
             )

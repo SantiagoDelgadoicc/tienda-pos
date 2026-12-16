@@ -176,9 +176,10 @@ PASO-3-PC1-PRINCIPAL.bat          PC 1 · IP fija, cortafuegos, modo servidor, a
 PASO-4-PC2-SECUNDARIA.bat         PC 2 · IP fija, modo caja, arranque solo
 PLAN-B-WIFI.bat                   si el cable falla
 PROBAR-CONEXION.bat               PC 2 · comprueba si el PC 1 responde
+PROTEGER-RED.bat                  los dos · repone la IP del cable y deja la tarea que la vigila (D-041)
 DIAGNOSTICO.bat                   cualquiera · dice qué papel cree que juega el equipo
 VER-MI-IP.bat                     muestra la dirección del equipo
-_red_cable.ps1                    detecta la tarjeta de cable y le pone la IP fija
+_red_cable.ps1                    detecta la tarjeta de cable, le pone la IP fija y, con -Proteger, la vigila
 _red_json.ps1                     escribe red.json sin perder nada y pregunta el nombre de la caja
 _accesos.ps1                      deja los accesos directos apuntando a PuntoYFamaCaja.exe
 ```
@@ -411,6 +412,10 @@ de turno a mitad de día, se cierra y se vuelve a abrir con lo que quede en el c
 | Síntoma | Qué ejecutar |
 |---|---|
 | El PC 2 no conecta | `PROBAR-CONEXION.bat` en el PC 2 |
+| Un PC tiene `169.254.x.x` en el cable (`ipconfig`) | `PROTEGER-RED.bat` en ese PC |
+| El PC 1 avisa "No se pudo abrir el puerto 8477" | Otro programa usa el puerto (desde la fase 28 no puede ser una segunda copia de Punto y Fama): `netstat -ano \| findstr 8477` |
+| "Ya existe un producto con el código…" y no aparece en la lista | Está dado de baja. Desde la fase 29 el mensaje dice cuál es y, al crearlo, ofrece activarlo |
+| Sale "Punto y Fama ya está abierto" | Hay una copia abierta: buscarla en la barra de tareas. Si no aparece o no responde, reiniciar el equipo |
 | El PC 2 muestra productos inventados | `DIAGNOSTICO.bat` en el PC 2 |
 | El cable dejó de funcionar | `PLAN-B-WIFI.bat` en los dos |
 | Cualquier otra cosa | `DIAGNOSTICO.bat` en ambos, y revisar los registros |
@@ -567,6 +572,26 @@ en los dos PC. **Santiago informó que todo salió bien.**
   pidió a Santiago corregirlo en la tienda. El formulario no pone tope al precio.
 - **Después de instalar hay que marcar los cigarros** en Productos ("Es cigarro"): la migración los
   deja a todos sin marcar.
+
+### Incidente del 2026-10-21: la caja 2 sin conexión
+
+Se resolvió a distancia, con fotos que mandaron desde la tienda (fase 28 de `PLAN.md`, D-041).
+**Dos fallos a la vez**, y por eso costó:
+
+1. **En el PC 1, dos programas abiertos.** El que estaba a la vista avisaba "No se pudo abrir el
+   puerto 8477" (WinError 10048): vendía, pero no atendía a la caja 2. Reiniciar el PC 1 y dejar
+   que el programa se abriera solo lo arregló.
+2. **El PC 2 había perdido su dirección del cable**: `ipconfig` decía `169.254.187.210`, "de
+   configuración automática", en vez de `192.168.50.2`. El navegador del PC 1 llegaba a
+   `192.168.50.1:8477/api/estado`; el del PC 2, no ("tardó demasiado en responder"). Se arregló
+   con `netsh interface ipv4 set address name="Ethernet" static 192.168.50.2 255.255.255.0`.
+
+*Lecciones.* El orden de diagnóstico que funcionó: `api/estado` en el navegador de los dos PC, y
+`ipconfig` en los dos. Un `169.254.x.x` en el cable significa dirección perdida, no cable cortado:
+con el cable cortado, `ipconfig` dice "medios desconectados". A quien está en la tienda conviene
+**mandarle los comandos por WhatsApp para copiar y pegar**: escritos a mano fallaron dos veces por
+un espacio. Y el aviso de la caja 2 mandaba a revisar el PC 1 cuando el problema era el PC 2;
+desde la fase 28 lo dice.
 
 ---
 

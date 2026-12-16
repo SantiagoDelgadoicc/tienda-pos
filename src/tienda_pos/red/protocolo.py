@@ -15,6 +15,7 @@ from typing import Any
 
 from ..domain import errors
 from ..domain.models import (
+    Categoria,
     CierreCaja,
     CodigoNoEncontrado,
     EstadoVenta,
@@ -22,6 +23,7 @@ from ..domain.models import (
     MedioPago,
     MovimientoEfectivo,
     Producto,
+    Proveedor,
     Rol,
     TipoMovimiento,
     TurnoCaja,
@@ -49,8 +51,13 @@ _FORMATO_FECHA_HORA = "%Y-%m-%d %H:%M:%S"
 #: tarjeta (D-040): el producto dice si es cigarro, la venta trae su recargo y hay dos operaciones
 #: nuevas para leerlo y cambiarlo · 11, pedir por monto lo que se vende por peso (fase 27): la
 #: línea del carrito trae el monto que se cobra, y un servidor de la 10 lo ignoraría y cobraría
-#: el precio de los gramos.
-VERSION_PROTOCOLO = 11
+#: el precio de los gramos · 12, los productos dados de baja (fase 29): un error nuevo,
+#: `ProductoDeBaja`, que una caja de la 11 mostraría como un error cualquiera, y
+#: `crear_producto` acepta `reactivar`, que un servidor de la 11 rechazaría. En la misma 12,
+#: que todavía no se había instalado, la fase 31 añade `productos_por_peso` y la fase 32 las
+#: categorías y el informe de reposición (el producto trae `categoria_id` y `stock_minimo`), y la
+#: fase 33 los proveedores, con su ficha de contacto desde la fase 34.
+VERSION_PROTOCOLO = 12
 
 
 # --------------------------------------------------------------------------- dominio → JSON
@@ -68,6 +75,24 @@ def de_producto(p: Producto) -> dict[str, Any]:
         "actualizado_en": p.actualizado_en,
         "por_peso": p.por_peso,
         "es_cigarro": p.es_cigarro,
+        "categoria_id": p.categoria_id,
+        "stock_minimo": p.stock_minimo,
+    }
+
+
+def de_categoria(c: Categoria) -> dict[str, Any]:
+    return {"id": c.id, "nombre": c.nombre, "productos": c.productos}
+
+
+def de_proveedor(v: Proveedor) -> dict[str, Any]:
+    return {
+        "id": v.id,
+        "nombre": v.nombre,
+        "telefono": v.telefono,
+        "contacto": v.contacto,
+        "correo": v.correo,
+        "descripcion": v.descripcion,
+        "productos": v.productos,
     }
 
 
@@ -137,6 +162,24 @@ def a_producto(d: dict[str, Any]) -> Producto:
         actualizado_en=d.get("actualizado_en"),
         por_peso=bool(d.get("por_peso", False)),
         es_cigarro=bool(d.get("es_cigarro", False)),
+        categoria_id=d.get("categoria_id"),
+        stock_minimo=d.get("stock_minimo"),
+    )
+
+
+def a_categoria(d: dict[str, Any]) -> Categoria:
+    return Categoria(id=d["id"], nombre=d["nombre"], productos=d.get("productos", 0))
+
+
+def a_proveedor(d: dict[str, Any]) -> Proveedor:
+    return Proveedor(
+        id=d["id"],
+        nombre=d["nombre"],
+        telefono=d.get("telefono", ""),
+        contacto=d.get("contacto", ""),
+        correo=d.get("correo", ""),
+        descripcion=d.get("descripcion", ""),
+        productos=d.get("productos", 0),
     )
 
 
@@ -207,6 +250,7 @@ _ERRORES: dict[str, type[errors.ErrorDominio]] = {
     for clase in (
         errors.CodigoInvalido,
         errors.ProductoNoEncontrado,
+        errors.ProductoDeBaja,
         errors.ProductoDuplicado,
         errors.DatosInvalidos,
         errors.StockInsuficiente,

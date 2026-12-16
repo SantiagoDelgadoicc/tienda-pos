@@ -108,8 +108,7 @@ class DialogoCodigoNoEncontrado(QDialog):
         disposicion.addWidget(etiqueta_codigo)
 
         explicacion = QLabel(
-            "El código quedó anotado en la lista de pendientes para que el administrador "
-            "lo cargue más tarde.\n\nSi el producto existe pero su código está dañado, "
+            "Cárguelo en Productos.\n\nSi el producto existe pero su código está dañado, "
             "búsquelo por su nombre."
         )
         explicacion.setWordWrap(True)
@@ -150,6 +149,7 @@ class DialogoTexto(QDialog):
         padre: QWidget | None = None,
         ayuda: str = "",
         valor_inicial: str = "",
+        texto_aceptar: str = "Aceptar",
     ) -> None:
         from PySide6.QtWidgets import QLineEdit
 
@@ -174,10 +174,16 @@ class DialogoTexto(QDialog):
             nota.setWordWrap(True)
             disposicion.addWidget(nota)
 
+        self.error = QLabel()
+        self.error.setObjectName("mensajeError")
+        self.error.setWordWrap(True)
+        self.error.hide()
+        disposicion.addWidget(self.error)
+
         caja = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
         )
-        caja.button(QDialogButtonBox.StandardButton.Ok).setText("Aceptar")
+        caja.button(QDialogButtonBox.StandardButton.Ok).setText(texto_aceptar)
         caja.button(QDialogButtonBox.StandardButton.Ok).setObjectName("botonAccion")
         caja.button(QDialogButtonBox.StandardButton.Cancel).setText("Cancelar")
         caja.accepted.connect(self.accept)
@@ -187,6 +193,70 @@ class DialogoTexto(QDialog):
     @property
     def texto(self) -> str:
         return self.campo.text().strip()
+
+    def fallar(self, mensaje: str) -> None:
+        self.error.setText(mensaje)
+        self.error.show()
+
+
+class DialogoEntero(DialogoTexto):
+    """Pide un número entero entre dos topes. Solo acepta cifras: no hay flechas de subir y
+    bajar, que en el diálogo de Qt cortaban el número con la letra grande de la tienda."""
+
+    def __init__(
+        self,
+        titulo: str,
+        etiqueta: str,
+        valor: int,
+        minimo: int,
+        maximo: int,
+        padre: QWidget | None = None,
+        ayuda: str = "",
+        texto_aceptar: str = "Aceptar",
+    ) -> None:
+        from PySide6.QtGui import QIntValidator
+
+        super().__init__(titulo, etiqueta, padre, ayuda, str(valor), texto_aceptar)
+        self._minimo, self._maximo = minimo, maximo
+        self.campo.setValidator(QIntValidator(minimo, maximo, self.campo))
+        self.campo.setMaxLength(len(str(maximo)))
+
+    def accept(self) -> None:  # noqa: D102 - comprueba antes de cerrar
+        if self.valor is None:
+            self.fallar(f"Escriba un número entre {self._minimo} y {self._maximo}.")
+            return
+        super().accept()
+
+    @property
+    def valor(self) -> int | None:
+        texto = self.texto
+        if not texto.isdigit():
+            return None
+        numero = int(texto)
+        return numero if self._minimo <= numero <= self._maximo else None
+
+
+def pedir_texto(
+    padre: QWidget | None, titulo: str, etiqueta: str, valor: str = "", ayuda: str = ""
+) -> str | None:
+    """Un texto corto, o None si se canceló. Para no usar QInputDialog, que no toma el estilo."""
+    dialogo = DialogoTexto(titulo, etiqueta, padre, ayuda, valor)
+    return dialogo.texto if dialogo.exec() else None
+
+
+def pedir_entero(
+    padre: QWidget | None,
+    titulo: str,
+    etiqueta: str,
+    valor: int,
+    minimo: int,
+    maximo: int,
+    ayuda: str = "",
+    texto_aceptar: str = "Aceptar",
+) -> int | None:
+    """Un entero entre `minimo` y `maximo`, o None si se canceló."""
+    dialogo = DialogoEntero(titulo, etiqueta, valor, minimo, maximo, padre, ayuda, texto_aceptar)
+    return dialogo.valor if dialogo.exec() else None
 
 
 #: Ámbitos posibles de un descuento.

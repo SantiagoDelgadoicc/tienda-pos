@@ -198,6 +198,22 @@ def _billete(pintor: QPainter, color: QColor) -> None:
     pintor.drawLine(QPointF(17.5, 14.5), QPointF(18.5, 14.5))
 
 
+def _camion(pintor: QPainter, color: QColor) -> None:
+    """Camión de reparto, de perfil: los proveedores (fase 34)."""
+    _trazo(pintor, color)
+    carga = QPainterPath()
+    carga.addRoundedRect(QRectF(3, 6.5, 11, 9.5), 1.5, 1.5)
+    pintor.drawPath(carga)
+    cabina = QPainterPath(QPointF(14, 9.5))
+    cabina.lineTo(18, 9.5)
+    cabina.lineTo(21, 13)
+    cabina.lineTo(21, 16)
+    cabina.lineTo(14, 16)
+    pintor.drawPath(cabina)
+    pintor.drawEllipse(QPointF(7.5, 17.8), 1.9, 1.9)
+    pintor.drawEllipse(QPointF(17, 17.8), 1.9, 1.9)
+
+
 def _enlace(pintor: QPainter, color: QColor) -> None:
     """Dos nodos unidos: el estado de la conexión entre las dos cajas."""
     _trazo(pintor, color)
@@ -223,6 +239,7 @@ _DIBUJOS = {
     "caja": _caja,
     "registradora": _registradora,
     "billete": _billete,
+    "camion": _camion,
 }
 
 NOMBRES = tuple(_DIBUJOS)

@@ -71,7 +71,7 @@ class TestDescuento:
         self._aplicar(ventana, monkeypatch, porcentaje=True, valor=10)
 
         assert ventana.vista_venta.valor_descuento.text() == "-$229"
-        assert ventana.vista_venta.valor_total.text() == "$2.061"
+        assert ventana.vista_venta.valor_total.text() == "$2.060"  # $2.061 en efectivo (fase 30)
 
     def test_quitar_el_descuento(self, ventana, monkeypatch) -> None:
         ventana.vista_venta.agregar_por_codigo(COLA)
@@ -303,8 +303,8 @@ class TestPantallaDeProductos:
 
         real = productos_view.DialogoProducto
 
-        def formulario(padre, producto):
-            dialogo = real(padre, producto)
+        def formulario(padre, producto, **kwargs):
+            dialogo = real(padre, producto, **kwargs)
             dialogo.campo_precio.setText("2490")
             dialogo.exec = lambda: True
             return dialogo
@@ -356,14 +356,11 @@ class TestPantallaDeProductos:
         vista.tabla.setCurrentCell(-1, -1)
         vista.editar()  # mostrar_error está silenciado; lo que se prueba es que no reviente
 
-    def test_los_codigos_pendientes_se_pueden_consultar(self, vista, conexion) -> None:
-        from tienda_pos.repositories import codigos as repo_codigos
+    def test_ya_no_hay_boton_de_pendientes(self, vista) -> None:
+        from PySide6.QtWidgets import QPushButton
 
-        with pytest.raises(ProductoNoEncontrado):
-            catalogo.consultar_por_codigo(conexion, "7790000000017")
-
-        vista.ver_pendientes()  # el diálogo informativo está silenciado
-        assert len(repo_codigos.listar_pendientes(conexion)) == 1
+        textos = {b.text() for b in vista.findChildren(QPushButton)}
+        assert "Pendientes" not in textos
 
 
 class TestPantallaDeReportes:

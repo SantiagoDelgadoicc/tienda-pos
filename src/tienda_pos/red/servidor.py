@@ -164,6 +164,106 @@ def _buscar_por_nombre(sesion: SesionLocal, a: dict[str, Any]) -> list[dict[str,
     return [protocolo.de_producto(p) for p in sesion.buscar_por_nombre(a["texto"])]
 
 
+def _listar_categorias(sesion: SesionLocal, a: dict[str, Any]) -> list[dict[str, Any]]:
+    return [protocolo.de_categoria(c) for c in sesion.listar_categorias()]
+
+
+def _crear_categoria(sesion: SesionLocal, a: dict[str, Any]) -> dict[str, Any]:
+    return protocolo.de_categoria(sesion.crear_categoria(_usuario(a), a["nombre"]))
+
+
+def _renombrar_categoria(sesion: SesionLocal, a: dict[str, Any]) -> None:
+    sesion.renombrar_categoria(_usuario(a), a["categoria_id"], a["nombre"])
+    return None
+
+
+def _eliminar_categoria(sesion: SesionLocal, a: dict[str, Any]) -> None:
+    sesion.eliminar_categoria(_usuario(a), a["categoria_id"])
+    return None
+
+
+def _asignar_categoria(sesion: SesionLocal, a: dict[str, Any]) -> None:
+    sesion.asignar_categoria(_usuario(a), list(a.get("producto_ids") or []), a.get("categoria_id"))
+    return None
+
+
+def _listar_proveedores(sesion: SesionLocal, a: dict[str, Any]) -> list[dict[str, Any]]:
+    return [protocolo.de_proveedor(v) for v in sesion.listar_proveedores()]
+
+
+def _ficha(a: dict[str, Any]) -> tuple[str, str, str, str, str]:
+    """Los datos de un proveedor tal como llegan; los comprueba el servicio."""
+    return (
+        a.get("nombre") or "",
+        a.get("telefono") or "",
+        a.get("contacto") or "",
+        a.get("correo") or "",
+        a.get("descripcion") or "",
+    )
+
+
+def _crear_proveedor(sesion: SesionLocal, a: dict[str, Any]) -> dict[str, Any]:
+    return protocolo.de_proveedor(sesion.crear_proveedor(_usuario(a), *_ficha(a)))
+
+
+def _editar_proveedor(sesion: SesionLocal, a: dict[str, Any]) -> None:
+    sesion.editar_proveedor(_usuario(a), a.get("proveedor_id"), *_ficha(a))
+    return None
+
+
+def _fijar_productos_de_proveedor(sesion: SesionLocal, a: dict[str, Any]) -> None:
+    sesion.fijar_productos_de_proveedor(
+        _usuario(a), a.get("proveedor_id"), a.get("producto_ids")
+    )
+    return None
+
+
+def _eliminar_proveedor(sesion: SesionLocal, a: dict[str, Any]) -> None:
+    sesion.eliminar_proveedor(_usuario(a), a["proveedor_id"])
+    return None
+
+
+def _vinculos_de_proveedores(sesion: SesionLocal, a: dict[str, Any]) -> list[list[int]]:
+    return [[producto, proveedor] for producto, proveedor in sesion.vinculos_de_proveedores()]
+
+
+def _fijar_proveedores_de(sesion: SesionLocal, a: dict[str, Any]) -> None:
+    sesion.fijar_proveedores_de(_usuario(a), a.get("producto_id"), a.get("proveedor_ids"))
+    return None
+
+
+def _vincular_proveedor(sesion: SesionLocal, a: dict[str, Any]) -> None:
+    sesion.vincular_proveedor(
+        _usuario(a),
+        list(a.get("producto_ids") or []),
+        a.get("proveedor_id"),
+        bool(a.get("quitar", False)),
+    )
+    return None
+
+
+def _stock_minimo(sesion: SesionLocal, a: dict[str, Any]) -> int:
+    return sesion.stock_minimo()
+
+
+def _fijar_stock_minimo(sesion: SesionLocal, a: dict[str, Any]) -> None:
+    sesion.fijar_stock_minimo(_usuario(a), a.get("minimo"))
+    return None
+
+
+def _fijar_stock_minimo_de(sesion: SesionLocal, a: dict[str, Any]) -> None:
+    sesion.fijar_stock_minimo_de(_usuario(a), list(a.get("producto_ids") or []), a.get("minimo"))
+    return None
+
+
+def _productos_para_reponer(sesion: SesionLocal, a: dict[str, Any]) -> list[dict[str, Any]]:
+    return [protocolo.de_producto(p) for p in sesion.productos_para_reponer()]
+
+
+def _productos_por_peso(sesion: SesionLocal, a: dict[str, Any]) -> list[dict[str, Any]]:
+    return [protocolo.de_producto(p) for p in sesion.productos_por_peso()]
+
+
 def _listar_productos(sesion: SesionLocal, a: dict[str, Any]) -> list[dict[str, Any]]:
     productos = sesion.listar_productos(a.get("incluir_inactivos", False))
     return [protocolo.de_producto(p) for p in productos]
@@ -178,6 +278,7 @@ def _crear_producto(sesion: SesionLocal, a: dict[str, Any]) -> dict[str, Any]:
         a.get("stock", 0),
         bool(a.get("por_peso", False)),
         bool(a.get("es_cigarro", False)),
+        reactivar=bool(a.get("reactivar", False)),
     )
     return protocolo.de_producto(producto)
 
@@ -330,6 +431,24 @@ def _fijar_monto_sugerido(sesion: SesionLocal, a: dict[str, Any]) -> None:
 _OPERACIONES = {
     "consultar_por_codigo": _consultar_por_codigo,
     "buscar_por_nombre": _buscar_por_nombre,
+    "productos_por_peso": _productos_por_peso,
+    "listar_categorias": _listar_categorias,
+    "crear_categoria": _crear_categoria,
+    "renombrar_categoria": _renombrar_categoria,
+    "eliminar_categoria": _eliminar_categoria,
+    "asignar_categoria": _asignar_categoria,
+    "listar_proveedores": _listar_proveedores,
+    "crear_proveedor": _crear_proveedor,
+    "editar_proveedor": _editar_proveedor,
+    "eliminar_proveedor": _eliminar_proveedor,
+    "vinculos_de_proveedores": _vinculos_de_proveedores,
+    "fijar_proveedores_de": _fijar_proveedores_de,
+    "vincular_proveedor": _vincular_proveedor,
+    "fijar_productos_de_proveedor": _fijar_productos_de_proveedor,
+    "stock_minimo": _stock_minimo,
+    "fijar_stock_minimo": _fijar_stock_minimo,
+    "productos_para_reponer": _productos_para_reponer,
+    "fijar_stock_minimo_de": _fijar_stock_minimo_de,
     "listar_productos": _listar_productos,
     "crear_producto": _crear_producto,
     "actualizar_producto": _actualizar_producto,

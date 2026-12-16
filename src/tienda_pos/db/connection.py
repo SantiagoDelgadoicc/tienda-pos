@@ -11,6 +11,8 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
+from ..utils.texto import sin_tildes
+
 # Tiempo que espera SQLite si la base está bloqueada antes de rendirse. Cinco segundos son
 # de sobra en monopuesto y evitan el error "database is locked" si el respaldo automático
 # está copiando el archivo justo en ese instante.
@@ -42,6 +44,8 @@ def conectar(ruta: Path | str, compartida_entre_hilos: bool = False) -> sqlite3.
         str(ruta), isolation_level=None, check_same_thread=not compartida_entre_hilos
     )
     conexion.row_factory = sqlite3.Row
+    # Para buscar por nombre sin fijarse en tildes ni mayúsculas (ver `utils/texto.py`).
+    conexion.create_function("sin_tildes", 1, sin_tildes, deterministic=True)
 
     if not es_memoria:
         # WAL permite leer mientras se escribe y sobrevive mucho mejor a un corte de luz,

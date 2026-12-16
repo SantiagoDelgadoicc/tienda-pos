@@ -32,6 +32,18 @@ PAGO_EFECTIVO_MAXIMO_CLP = 10_000_000
 #: es de $20.000: dar más vuelto que eso suele ser un cero de más al teclear, no un cliente.
 VUELTO_PARA_REVISAR_CLP = 20_000
 
+def redondeo_efectivo(total_clp: int) -> int:
+    """Lo que se suma o resta para cobrar en efectivo a la decena (fase 30, D-043).
+
+    Ley 20.956: si el total termina en 1 a 5 se baja a la decena, y si termina en 6 a 9 se sube.
+    $3.425 se cobran $3.420 (-5) y $3.426, $3.430 (+4). Solo en efectivo: con tarjeta se cobra
+    exacto. Lo pidió el cliente porque las monedas de $1 y $5 ya no circulan, y se nota sobre todo
+    en lo que se vende por peso.
+    """
+    resto = int(total_clp) % 10
+    return -resto if resto <= 5 else 10 - resto
+
+
 #: Los medios que llevan el recargo de los cigarros (fase 26, D-040).
 MEDIOS_CON_RECARGO = (MedioPago.DEBITO, MedioPago.CREDITO)
 
@@ -365,9 +377,16 @@ class Carrito:
             return 0
         return self.cajetillas * self.recargo_unitario_clp
 
+    def redondeo_clp(self, medio: MedioPago | None) -> int:
+        """El redondeo a la decena si se paga en efectivo (fase 30); con tarjeta, cero."""
+        if medio is not MedioPago.EFECTIVO:
+            return 0
+        return redondeo_efectivo(self.total_clp + self.recargo_clp(medio))
+
     def total_con(self, medio: MedioPago | None) -> int:
-        """El total que se cobra con ese medio: con tarjeta, más el recargo de los cigarros."""
-        return self.total_clp + self.recargo_clp(medio)
+        """El total que se cobra con ese medio: con tarjeta, más el recargo de los cigarros; en
+        efectivo, redondeado a la decena."""
+        return self.total_clp + self.recargo_clp(medio) + self.redondeo_clp(medio)
 
     # ------------------------------------------------------------------ serialización
 
@@ -611,6 +630,9 @@ def _registrar(
 
         recargo = _recargo_de(conexion, carrito, medio_pago)
         total = subtotal - descuento + recargo
+        if medio_pago is MedioPago.EFECTIVO:
+            # Lo decide el servidor, como el recargo: la caja solo lo muestra (fase 30).
+            total += redondeo_efectivo(total)
 
         venta = Venta(
             folio=repo_ventas.siguiente_folio(conexion),

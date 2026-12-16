@@ -7,6 +7,7 @@ y si el foco se pierde el siguiente escaneo se pierde con él.
 
 from __future__ import annotations
 
+import logging
 import re
 import uuid
 
@@ -23,6 +24,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QApplication,
     QButtonGroup,
     QCompleter,
     QFrame,
@@ -31,6 +33,8 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QListView,
+    QListWidget,
+    QListWidgetItem,
     QPushButton,
     QStackedWidget,
     QStyle,
@@ -43,18 +47,21 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..domain.errors import CajaCerrada, ErrorDominio, ProductoNoEncontrado
-from ..domain.models import MedioPago, Usuario
+from ..domain.errors import CajaCerrada, ErrorDominio, ProductoDeBaja, ProductoNoEncontrado
+from ..domain.models import MedioPago, Producto, Usuario
 from ..red.cliente import ServidorNoDisponible
 from ..red.sesion import Sesion
 from ..services import venta as servicio_venta
 from ..services.preferencias import Preferencias
 from ..services.venta import Carrito
 from ..utils import sonido
-from ..utils.money import formatear_clp, formatear_peso, precio_por_gramos
+from ..utils.money import formatear_clp, formatear_peso
 from ..utils.scanner import DetectorLector
 from . import dialogos, estilos, iconos, movimiento, tablas
+from ..utils.texto import sin_tildes
 from .efectivo_view import pedir_apertura
+
+_logger = logging.getLogger(__name__)
 
 # Cuánto tiempo permanece visible un mensaje de éxito o de error antes de desvanecerse.
 _MENSAJE_MS = 5000
@@ -67,7 +74,9 @@ _ESPERA_NOMBRE_MS = 180
 _MAX_NOMBRES = 30
 
 #: Cuánto se queda a la vista el aviso de una venta con vuelto: lo que dura contar el vuelto en
-#: la mano, no los cinco segundos de un escaneo. El siguiente producto lo reemplaza igual.
+#: la mano. Desde el 2026-12-16 el aviso va en la cabecera del carrito y no tapa nada (antes
+#: flotaba sobre la lista por peso y parecía pegado); igual se quita en cuanto el cajero escribe,
+#: escanea o agrega el siguiente producto (`_quitar_aviso_de_vuelto`).
 _MENSAJE_VUELTO_MS = 30_000
 
 #: Un código de barras al final de lo escrito en la búsqueda por nombre: alguien empezó a
@@ -160,6 +169,48 @@ class _DelegadoDestello(QStyledItemDelegate):
         super().paint(pintor, sin_seleccion, indice)
 
 
+#: Datos de cada fila de la lista por peso.
+_CODIGO = Qt.ItemDataRole.UserRole
+_PRECIO = Qt.ItemDataRole.UserRole + 1
+
+
+class _DelegadoPorPeso(QStyledItemDelegate):
+    """Una fila de la lista por peso: el nombre a la izquierda y el precio del kilo a la derecha.
+
+    El precio va en el gris del texto secundario: se lee si se busca, pero lo que se elige es el
+    nombre. Un nombre largo se recorta con "…" antes de pisar el precio.
+    """
+
+    def sizeHint(self, opcion, indice):  # noqa: N802 - lo nombra Qt
+        tamano = super().sizeHint(opcion, indice)
+        tamano.setHeight(QFontMetrics(opcion.font).height() + 14)
+        return tamano
+
+    def paint(self, pintor, opcion, indice) -> None:
+        precio = indice.data(_PRECIO) or ""
+        metricas = QFontMetrics(opcion.font)
+        ancho_precio = metricas.horizontalAdvance(precio) + 12
+        nombre = indice.data(Qt.ItemDataRole.DisplayRole) or ""
+
+        fondo = QStyleOptionViewItem(opcion)
+        self.initStyleOption(fondo, indice)
+        fondo.text = ""
+        estilo = opcion.widget.style() if opcion.widget else QApplication.style()
+        estilo.drawControl(QStyle.ControlElement.CE_ItemViewItem, fondo, pintor, opcion.widget)
+
+        caja = opcion.rect.adjusted(10, 0, -10, 0)
+        pintor.save()
+        pintor.setFont(opcion.font)
+        pintor.setPen(QColor(estilos.actual.texto))
+        recortado = metricas.elidedText(
+            nombre, Qt.TextElideMode.ElideRight, max(0, caja.width() - ancho_precio)
+        )
+        pintor.drawText(caja, Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, recortado)
+        pintor.setPen(QColor(estilos.actual.texto_suave))
+        pintor.drawText(caja, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter, precio)
+        pintor.restore()
+
+
 class VentaView(QWidget):
     """Pantalla principal del punto de venta."""
 
@@ -202,16 +253,10 @@ class VentaView(QWidget):
         # Un único temporizador para el aviso, reutilizado en cada mensaje. Ver `_avisar`.
         self._temporizador_mensaje = QTimer(self)
         self._temporizador_mensaje.setSingleShot(True)
-        #: Línea que destella y cuánto le queda, de 1 a 0. Ver `_DelegadoDestello`.
+        #: La última línea agregada, que queda en verde, y cuánto verde lleva (0 o 1). Ver
+        #: `_DelegadoDestello`.
         self._fila_destello = -1
         self._intensidad_destello = 0.0
-        self._anim_destello = movimiento.animacion(self, movimiento.DESTELLO_MS)
-        # Se sostiene un instante en el verde lleno y después se apaga desacelerando: si
-        # empezara a apagarse de inmediato, en una fila corta casi no se vería.
-        self._anim_destello.setKeyValueAt(0.0, 1.0)
-        self._anim_destello.setKeyValueAt(0.2, 1.0)
-        self._anim_destello.setKeyValueAt(1.0, 0.0)
-        self._anim_destello.valueChanged.connect(self._pintar_destello)
 
         self._construir()
         self.repintar()
@@ -264,6 +309,7 @@ class VentaView(QWidget):
         self.campo_codigo.setClearButtonEnabled(True)
         self.campo_codigo.returnPressed.connect(self._procesar_codigo)
         self.campo_codigo.textEdited.connect(self._teclear)
+        self.campo_codigo.textEdited.connect(self._quitar_aviso_de_vuelto)
         # Qt coloca la acción dentro del campo y desplaza el texto: es la forma de tener el
         # icono ahí dentro sin montar un contenedor con el campo sin borde.
         self._icono_campo = self.campo_codigo.addAction(
@@ -288,6 +334,7 @@ class VentaView(QWidget):
             QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
         )
         self.campo_nombre.textEdited.connect(self._teclear_nombre)
+        self.campo_nombre.textEdited.connect(self._quitar_aviso_de_vuelto)
         self.campo_nombre.returnPressed.connect(self._enter_en_nombre)
         self._icono_nombre = self.campo_nombre.addAction(
             iconos.icono("buscar", 20, estilos.actual.texto_apagado),
@@ -322,9 +369,14 @@ class VentaView(QWidget):
         titulo = QLabel("Carrito")
         titulo.setObjectName("tituloTarjeta")
         cabecera.addWidget(titulo)
-        cabecera.addStretch()
+        cabecera.addSpacing(14)
+        # El aviso, al lado del título (2026-12-16). Ver `_aviso`.
+        cabecera.addWidget(self._aviso(), stretch=1)
+        cabecera.addSpacing(14)
         self.etiqueta_articulos = QLabel("Carrito vacío")
         self.etiqueta_articulos.setObjectName("ficha")
+        # Del ancho de su texto: sin aviso, el espacio libre de la cabecera no es suyo.
+        self.etiqueta_articulos.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Preferred)
         cabecera.addWidget(self.etiqueta_articulos)
         columna.addLayout(cabecera)
         columna.addSpacing(14)
@@ -438,20 +490,23 @@ class VentaView(QWidget):
         columna.setSpacing(14)
         self.tarjeta_detalle = self._tarjeta_detalle()
         columna.addWidget(self.tarjeta_detalle)
-        columna.addStretch()
-        columna.addWidget(self._aviso())
-        columna.addWidget(self._tarjeta_cobro())
+        # Fase 31: los accesos por peso se quedan con el hueco. Si no hay productos por peso no
+        # se muestran, y el hueco vuelve a ser del espaciador, como antes.
+        self.tarjeta_peso = self._tarjeta_por_peso()
+        columna.addWidget(self.tarjeta_peso, stretch=1)
+        columna.addStretch(0)
+        self._tarjeta_de_cobro = self._tarjeta_cobro()
+        columna.addWidget(self._tarjeta_de_cobro)
         return panel
 
     def _aviso(self) -> QWidget:
-        """El mensaje que confirma o rechaza cada escaneo.
+        """El mensaje de la venta: la venta registrada y el vuelto, los errores y lo demás.
 
-        Vive en el hueco de esta columna y no bajo el campo de escaneo, que sería su sitio
-        natural, por una razón práctica: ahí abajo empujaba el carrito hacia abajo al
-        aparecer y lo subía al desvanecerse, de modo que la tabla daba un salto en cada
-        producto. Aquí crece hacia arriba contra un espacio que ya estaba vacío, así que ni
-        el carrito ni el botón de cobrar se mueven nunca. De paso queda al lado del total,
-        que es lo otro que el cajero mira al terminar de pasar un producto.
+        Va en la cabecera del carrito, al lado del título (2026-12-16). Antes flotaba sobre el
+        final de la lista por peso (fase 31) y, al aparecer con cada producto, la tapaba y le
+        quitaba agilidad al cajero. Al agregar un producto ya no hay aviso: la línea agregada
+        queda en verde en el carrito (`_destellar`). En la cabecera crece hacia el lado y no
+        hacia abajo, así que ni el carrito ni el cobro se mueven.
 
         Se usa un mensaje en línea y no un diálogo porque interrumpir el flujo con una
         ventana modal por cada producto escaneado haría el sistema inusable.
@@ -523,6 +578,175 @@ class VentaView(QWidget):
         self.fila_recargo.hide()
 
         return tarjeta
+
+    def _tarjeta_por_peso(self) -> QWidget:
+        """Los productos por peso en lista, en el hueco de la columna derecha (fase 31).
+
+        Lo pidió el cliente con una foto de ese hueco: buscar ahí solo entre lo que se vende
+        por peso y verlo en lista. Un buscador y, debajo, la lista siempre a la vista, con los
+        más vendidos del mes primero: el pan queda arriba sin buscarlo. Un clic o Enter abre la
+        ventana del peso, igual que escanearlo.
+
+        **Solo usa el espacio que sobra.** La tarjeta no reclama altura (política `Ignored` y
+        sin mínimo): con la letra agrandada de la tienda, una primera versión con cuadrados
+        aplastaba la tarjeta de cobro. Si el hueco se achica, la lista se acorta y se desplaza;
+        si no cabe ni el buscador, la tarjeta se vacía (`_ajustar_por_peso`). Nada de lo que
+        tiene se queda con el foco: el campo de escaneo sigue recibiendo la pistola.
+        """
+        tarjeta = QFrame()
+        tarjeta.setObjectName("tarjeta")
+        estilos.aplicar_sombra(tarjeta)
+        tarjeta.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Ignored)
+        columna = QVBoxLayout(tarjeta)
+        # Sin esto, el layout le pondría a la tarjeta su propio mínimo y volvería a empujar.
+        columna.setSizeConstraint(QVBoxLayout.SizeConstraint.SetNoConstraint)
+        columna.setContentsMargins(14, 12, 14, 12)
+        columna.setSpacing(8)
+
+        self.campo_peso = QLineEdit()
+        self.campo_peso.setObjectName("campoPorPeso")
+        self.campo_peso.setPlaceholderText("Por peso")
+        self.campo_peso.setClearButtonEnabled(True)
+        self.campo_peso.textChanged.connect(self._filtrar_por_peso)
+        self.campo_peso.returnPressed.connect(self._agregar_marcado_por_peso)
+        self.campo_peso.installEventFilter(self)
+        columna.addWidget(self.campo_peso)
+
+        self.lista_peso = QListWidget()
+        self.lista_peso.setObjectName("listaPorPeso")
+        self.lista_peso.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.lista_peso.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.lista_peso.setUniformItemSizes(True)
+        self.lista_peso.setItemDelegate(_DelegadoPorPeso(self.lista_peso))
+        self.lista_peso.itemClicked.connect(
+            lambda item: self._elegir_por_peso(item.data(_CODIGO))
+        )
+        self.lista_peso.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Ignored)
+        columna.addWidget(self.lista_peso, stretch=1)
+
+        self.sin_coincidencias_peso = QLabel("Ninguno coincide.")
+        self.sin_coincidencias_peso.setObjectName("subtitulo")
+        self.sin_coincidencias_peso.hide()
+        columna.addWidget(self.sin_coincidencias_peso)
+
+        #: Los productos por peso, en el orden en que se muestran.
+        self._por_peso: list[Producto] = []
+        tarjeta.installEventFilter(self)
+        tarjeta.hide()
+        return tarjeta
+
+    def cargar_por_peso(self) -> None:
+        """Pide los productos por peso. Se llama al mostrarse la pantalla de venta.
+
+        Si la caja principal no contesta, queda la lista que había: la venta sigue pudiendo
+        escanear, y el aviso de "sin conexión" ya lo da el cobro.
+        """
+        try:
+            productos = self._sesion.productos_por_peso()
+        except ErrorDominio as error:
+            _logger.warning("No se pudieron cargar los productos por peso: %s", error)
+            return
+        self._por_peso = list(productos)
+        self.tarjeta_peso.setVisible(bool(self._por_peso))
+        self._filtrar_por_peso(self.campo_peso.text())
+
+    @staticmethod
+    def _sin_tildes(texto: str) -> str:
+        return sin_tildes(texto)
+
+    def _visibles_por_peso(self, texto: str) -> list[Producto]:
+        """Los que tienen todas las palabras escritas, en cualquier orden y sin tildes."""
+        palabras = self._sin_tildes(texto).split()
+        return [
+            producto
+            for producto in self._por_peso
+            if all(palabra in self._sin_tildes(producto.nombre) for palabra in palabras)
+        ]
+
+    def _retirar_aviso(self) -> None:
+        """Retira el aviso de la cabecera del carrito, con su fundido."""
+        if self.mensaje.isVisible():
+            self._temporizador_mensaje.stop()
+            self._fundido_mensaje.ocultar()
+
+    def _filtrar_por_peso(self, texto: str = "") -> None:
+        self.lista_peso.clear()
+        visibles = self._visibles_por_peso(texto)
+        for producto in visibles:
+            item = QListWidgetItem(producto.nombre)
+            item.setData(_CODIGO, producto.codigo_barras)
+            item.setData(_PRECIO, f"{formatear_clp(producto.precio_clp)}/kg")
+            item.setToolTip(f"{producto.nombre} · {formatear_clp(producto.precio_clp)} el kilo")
+            self.lista_peso.addItem(item)
+        # Al escribir, el primero queda marcado: es el que agrega Enter.
+        if visibles and texto.strip():
+            self.lista_peso.setCurrentRow(0)
+        self._sin_resultados_peso = bool(self._por_peso) and not visibles
+        self._ajustar_por_peso()
+
+    def _ajustar_por_peso(self) -> None:
+        """Muestra lo que quepa en la altura que le tocó a la tarjeta, sin pedir más.
+
+        La lista necesita al menos un renglón; el buscador, su propia altura. Lo que no cabe
+        se oculta, en vez de dejar que el layout lo monte encima de otra cosa.
+        """
+        tarjeta = self.tarjeta_peso
+        margenes = 24
+        alto_campo = self.campo_peso.sizeHint().height()
+        alto_fila = self.lista_peso.sizeHintForRow(0) if self.lista_peso.count() else 28
+        libre = tarjeta.height() - margenes
+        cabe_campo = libre >= alto_campo
+        cabe_lista = libre - alto_campo - 8 >= alto_fila + 4
+        self.campo_peso.setVisible(cabe_campo)
+        sin_resultados = getattr(self, "_sin_resultados_peso", False)
+        self.lista_peso.setVisible(cabe_lista and not sin_resultados)
+        self.sin_coincidencias_peso.setVisible(cabe_lista and sin_resultados)
+
+    def _agregar_marcado_por_peso(self) -> None:
+        """Enter en el buscador: el marcado, o el primero si no hay ninguno marcado."""
+        if not self.lista_peso.count():
+            return
+        item = self.lista_peso.currentItem() or self.lista_peso.item(0)
+        self._elegir_por_peso(item.data(_CODIGO))
+
+    def _elegir_por_peso(self, codigo: str) -> None:
+        """Como escanearlo: pide el peso, lo agrega y devuelve el foco al escaneo."""
+        self.campo_peso.blockSignals(True)
+        self.campo_peso.clear()
+        self.campo_peso.blockSignals(False)
+        self._filtrar_por_peso("")
+        self.agregar_por_codigo(codigo)
+
+    def _tecla_en_buscador_peso(self, evento) -> bool:
+        """Flechas para recorrer la lista sin soltar el buscador; Escape vuelve al escaneo."""
+        if (
+            evento.type() == QEvent.Type.ShortcutOverride
+            and evento.key() == Qt.Key.Key_Escape
+        ):
+            # Mientras se busca por peso, Escape es "volver al escaneo", no el atajo de la ventana.
+            evento.accept()
+            return True
+        if evento.type() == QEvent.Type.FocusIn:
+            self._retirar_aviso()
+        if evento.type() != QEvent.Type.KeyPress:
+            return False
+        if evento.key() == Qt.Key.Key_Escape:
+            self.campo_peso.clear()
+            self.enfocar_escaneo()
+            return True
+        if evento.key() in (Qt.Key.Key_Down, Qt.Key.Key_Up) and self.lista_peso.count():
+            paso = 1 if evento.key() == Qt.Key.Key_Down else -1
+            fila = self.lista_peso.currentRow()
+            fila = 0 if fila < 0 else max(0, min(self.lista_peso.count() - 1, fila + paso))
+            self.lista_peso.setCurrentRow(fila)
+            self.lista_peso.scrollToItem(self.lista_peso.item(fila))
+            return True
+        return False
+
+    def showEvent(self, evento) -> None:  # noqa: N802 - nombre de Qt
+        super().showEvent(evento)
+        # Al volver de Productos puede haber uno nuevo, y el orden sigue a lo vendido.
+        self.cargar_por_peso()
 
     def _tarjeta_cobro(self) -> QWidget:
         """El total y las cuatro acciones que cierran o deshacen la venta."""
@@ -778,6 +1002,16 @@ class VentaView(QWidget):
         """Busca el producto y lo añade al carrito, o explica por qué no se pudo."""
         try:
             producto = self._sesion.consultar_por_codigo(codigo)
+        except ProductoDeBaja as error:
+            # Fase 29: no es un código desconocido, es un producto que alguien dio de baja.
+            dialogos.mostrar_error(
+                self,
+                f"{error}\n\nPara venderlo, actívelo en Productos: «Nuevo producto» con este "
+                "mismo código.",
+                "Producto dado de baja",
+            )
+            self.enfocar_escaneo()
+            return
         except ProductoNoEncontrado:
             self._codigo_no_encontrado(codigo)
             return
@@ -806,13 +1040,7 @@ class VentaView(QWidget):
         self._refrescar()
         self._seleccionar(producto.codigo_barras)
         self._destellar(producto.codigo_barras)
-        if gramos is None:
-            aviso = f"{producto.nombre} · {formatear_clp(producto.precio_clp)}"
-        else:
-            if monto is None:
-                monto = precio_por_gramos(producto.precio_clp, gramos)
-            aviso = f"{producto.nombre} · {formatear_peso(gramos)} · {formatear_clp(monto)}"
-        self._avisar(aviso, exito=True)
+        self._confirmar_linea()
         self.enfocar_escaneo()
 
     def pedir_gramos(
@@ -852,7 +1080,7 @@ class VentaView(QWidget):
         self._refrescar()
         self._seleccionar(codigo)
         self._destellar(codigo)
-        self._avisar(f"{linea.nombre}: {formatear_peso(gramos)}.", exito=True)
+        self._confirmar_linea()
         self.enfocar_escaneo()
 
     def _codigo_no_encontrado(self, codigo: str) -> None:
@@ -1014,6 +1242,10 @@ class VentaView(QWidget):
         if objeto is self.campo_codigo and evento.type() == QEvent.Type.KeyPress:
             if self._atajo_de_carrito(evento):
                 return True
+        if objeto is getattr(self, "campo_peso", None) and self._tecla_en_buscador_peso(evento):
+            return True
+        if objeto is getattr(self, "tarjeta_peso", None) and evento.type() == QEvent.Type.Resize:
+            self._ajustar_por_peso()
         return super().eventFilter(objeto, evento)
 
     def _atajo_de_carrito(self, evento: QKeyEvent) -> bool:
@@ -1093,7 +1325,7 @@ class VentaView(QWidget):
         self._refrescar()
         self._seleccionar(codigo)
         self._destellar(codigo)
-        self._avisar(f"{linea.nombre}: {linea.cantidad} unidades.", exito=True)
+        self._confirmar_linea()
         self.enfocar_escaneo()
 
     def disminuir_cantidad(self, codigo: str | None = None) -> None:
@@ -1257,8 +1489,9 @@ class VentaView(QWidget):
         if self._medio is MedioPago.EFECTIVO and self._carrito.total_clp > 0:
             # En efectivo, la ventana del vuelto (fase 25, D-039). Ya es una confirmación, así
             # que reemplaza a la otra y aparece aunque la confirmación esté apagada en F9.
+            # Lo que se cobra de verdad: redondeado a la decena (fase 30).
             cobrar, recibido = self.pedir_pago_efectivo(
-                self._carrito.total_clp, self._recibido_previo
+                self._carrito.total_con(MedioPago.EFECTIVO), self._recibido_previo
             )
             if not cobrar:
                 self.enfocar_escaneo()
@@ -1319,10 +1552,12 @@ class VentaView(QWidget):
         vuelto = self._vuelto_de(venta, recibido)
         if vuelto:
             self._avisar(
-                f"Venta N° {venta.folio} registrada por {formatear_clp(venta.total_clp)}{medio}."
-                f"\nVuelto: {formatear_clp(vuelto)}",
+                # En una línea: en la cabecera del carrito, dos líneas lo bajarían.
+                f"Venta N° {venta.folio} · {formatear_clp(venta.total_clp)}{medio}"
+                f"   ·   Vuelto: {formatear_clp(vuelto)}",
                 exito=True,
                 duracion_ms=_MENSAJE_VUELTO_MS,
+                de_vuelto=True,
             )
         else:
             self._avisar(
@@ -1397,9 +1632,8 @@ class VentaView(QWidget):
 
     def _refrescar(self) -> None:
         """Vuelve a dibujar la tabla y los totales a partir del carrito."""
-        # Un destello en curso apunta a un número de fila, que tras redibujar puede ser de
-        # otro producto. Se corta; quien acaba de agregar algo lo vuelve a encender.
-        self._anim_destello.stop()
+        # La línea en verde apunta a un número de fila, que tras redibujar puede ser de otro
+        # producto. Se apaga; quien acaba de agregar algo la vuelve a encender.
         self._intensidad_destello = 0.0
         self._fila_destello = -1
         self.tabla.setRowCount(len(self._carrito.lineas))
@@ -1495,13 +1729,20 @@ class VentaView(QWidget):
         self.etiqueta_descuento.setText(self._titulo_descuento(hay_descuento_de_linea).upper())
 
         recargo = carrito.recargo_clp(self._medio)
-        self.fila_recargo.setVisible(recargo > 0)
+        # La misma fila sirve para el redondeo del efectivo (fase 30): nunca van juntos, porque
+        # el recargo es solo con tarjeta y el redondeo solo en efectivo.
+        redondeo = carrito.redondeo_clp(self._medio)
+        self.fila_recargo.setVisible(recargo > 0 or redondeo != 0)
         if recargo:
             self.etiqueta_recargo.setText(
                 f"RECARGO CIGARROS ({carrito.cajetillas} × "
                 f"{formatear_clp(carrito.recargo_unitario_clp or 0)})"
             )
             self.valor_recargo.setText(f"+{formatear_clp(recargo)}")
+        elif redondeo:
+            self.etiqueta_recargo.setText("REDONDEO")
+            signo = "+" if redondeo > 0 else "-"
+            self.valor_recargo.setText(f"{signo}{formatear_clp(abs(redondeo))}")
 
     def _ajustar_total(self) -> None:
         """Pinta el total al mayor tamaño que quepa dentro de la tarjeta.
@@ -1624,19 +1865,17 @@ class VentaView(QWidget):
                 return
 
     def _destellar(self, codigo_barras: str) -> None:
-        """Hace destellar la línea de ese producto. Solo al agregar o sumar unidades: quitar
-        no destella, porque el verde dice «entró» y ahí no entró nada."""
-        if not movimiento.activo():
-            return
+        """Deja en verde la línea de ese producto hasta el siguiente cambio del carrito.
+
+        Desde el 2026-12-16 es la única confirmación de que el producto entró: el aviso que
+        salía con cada producto tapaba la lista por peso. Por eso no depende de que el
+        movimiento esté encendido. Solo al agregar, sumar unidades o cambiar el peso: quitar
+        no la marca, porque el verde dice «entró» y ahí no entró nada."""
         self._pintar_destello(0.0)
         for fila in range(self.tabla.rowCount()):
             item = self.tabla.item(fila, COL_CODIGO)
             if item is not None and item.text() == codigo_barras:
                 self._fila_destello = fila
-                self._anim_destello.stop()
-                self._anim_destello.start()
-                # La animación da su primer valor en el siguiente fotograma; el verde tiene
-                # que estar ya en el repintado que sigue al escaneo, no 16 ms después.
                 self._pintar_destello(1.0)
                 return
 
@@ -1659,8 +1898,24 @@ class VentaView(QWidget):
             rect.setRight(self.tabla.viewport().width())
             self.tabla.viewport().update(rect)
 
-    def _avisar(self, texto: str, exito: bool, duracion_ms: int = _MENSAJE_MS) -> None:
-        """Muestra un mensaje breve en la columna de totales. Ver `_aviso`."""
+    def _confirmar_linea(self) -> None:
+        """El producto entró: suena y se retira el aviso anterior (la venta pasada, un error).
+        Lo que entró se ve en verde en su línea (`_destellar`)."""
+        sonido.exito()
+        self._aviso_de_vuelto = False
+        self._retirar_aviso()
+
+    def _quitar_aviso_de_vuelto(self, *_args) -> None:
+        """El vuelto ya se contó: el cajero empezó con el siguiente cliente."""
+        if getattr(self, "_aviso_de_vuelto", False):
+            self._aviso_de_vuelto = False
+            self._retirar_aviso()
+
+    def _avisar(
+        self, texto: str, exito: bool, duracion_ms: int = _MENSAJE_MS, de_vuelto: bool = False
+    ) -> None:
+        """Muestra un mensaje breve en la cabecera del carrito. Ver `_aviso`."""
+        self._aviso_de_vuelto = de_vuelto
         sonido.exito() if exito else sonido.error()
         self.mensaje.setText(texto)
         self.mensaje.setObjectName("mensajeExito" if exito else "mensajeError")

@@ -18,11 +18,13 @@ from .. import config
 from ..db.migrations import VERSION_ESQUEMA
 from ..domain.errors import ErrorDominio
 from ..domain.models import (
+    Categoria,
     CierreCaja,
     CodigoNoEncontrado,
     MedioPago,
     MovimientoEfectivo,
     Producto,
+    Proveedor,
     Rol,
     TipoMovimiento,
     TurnoCaja,
@@ -167,6 +169,153 @@ class SesionRemota(Sesion):
     def buscar_por_nombre(self, texto: str) -> list[Producto]:
         return [protocolo.a_producto(d) for d in self._llamar("buscar_por_nombre", {"texto": texto})]
 
+    def productos_por_peso(self) -> list[Producto]:
+        return [protocolo.a_producto(d) for d in self._llamar("productos_por_peso")]
+
+    # ------------------------------------------------------------------ categorías (fase 32)
+
+    def listar_categorias(self) -> list[Categoria]:
+        return [protocolo.a_categoria(d) for d in self._llamar("listar_categorias")]
+
+    def crear_categoria(self, usuario: Usuario | None, nombre: str) -> Categoria:
+        datos = self._llamar(
+            "crear_categoria", {"usuario": self._admin(usuario), "nombre": nombre}
+        )
+        return protocolo.a_categoria(datos)
+
+    def renombrar_categoria(self, usuario: Usuario | None, categoria_id: int, nombre: str) -> None:
+        self._llamar(
+            "renombrar_categoria",
+            {"usuario": self._admin(usuario), "categoria_id": categoria_id, "nombre": nombre},
+        )
+
+    def eliminar_categoria(self, usuario: Usuario | None, categoria_id: int) -> None:
+        self._llamar(
+            "eliminar_categoria", {"usuario": self._admin(usuario), "categoria_id": categoria_id}
+        )
+
+    def asignar_categoria(
+        self, usuario: Usuario | None, producto_ids: list[int], categoria_id: int | None
+    ) -> None:
+        self._llamar(
+            "asignar_categoria",
+            {
+                "usuario": self._admin(usuario),
+                "producto_ids": list(producto_ids),
+                "categoria_id": categoria_id,
+            },
+        )
+
+    def listar_proveedores(self) -> list[Proveedor]:
+        return [protocolo.a_proveedor(d) for d in self._llamar("listar_proveedores")]
+
+    def crear_proveedor(
+        self,
+        usuario: Usuario | None,
+        nombre: str,
+        telefono: str = "",
+        contacto: str = "",
+        correo: str = "",
+        descripcion: str = "",
+    ) -> Proveedor:
+        datos = self._llamar(
+            "crear_proveedor",
+            {
+                "usuario": self._admin(usuario),
+                "nombre": nombre,
+                "telefono": telefono,
+                "contacto": contacto,
+                "correo": correo,
+                "descripcion": descripcion,
+            },
+        )
+        return protocolo.a_proveedor(datos)
+
+    def editar_proveedor(
+        self,
+        usuario: Usuario | None,
+        proveedor_id: int,
+        nombre: str,
+        telefono: str = "",
+        contacto: str = "",
+        correo: str = "",
+        descripcion: str = "",
+    ) -> None:
+        self._llamar(
+            "editar_proveedor",
+            {
+                "usuario": self._admin(usuario),
+                "proveedor_id": proveedor_id,
+                "nombre": nombre,
+                "telefono": telefono,
+                "contacto": contacto,
+                "correo": correo,
+                "descripcion": descripcion,
+            },
+        )
+
+    def eliminar_proveedor(self, usuario: Usuario | None, proveedor_id: int) -> None:
+        self._llamar(
+            "eliminar_proveedor", {"usuario": self._admin(usuario), "proveedor_id": proveedor_id}
+        )
+
+    def vinculos_de_proveedores(self) -> list[tuple[int, int]]:
+        return [(par[0], par[1]) for par in self._llamar("vinculos_de_proveedores")]
+
+    def fijar_proveedores_de(
+        self, usuario: Usuario | None, producto_id: int, proveedor_ids: list[int]
+    ) -> None:
+        self._llamar(
+            "fijar_proveedores_de",
+            {
+                "usuario": self._admin(usuario),
+                "producto_id": producto_id,
+                "proveedor_ids": list(proveedor_ids),
+            },
+        )
+
+    def fijar_productos_de_proveedor(
+        self, usuario: Usuario | None, proveedor_id: int, producto_ids: list[int]
+    ) -> None:
+        self._llamar(
+            "fijar_productos_de_proveedor",
+            {
+                "usuario": self._admin(usuario),
+                "proveedor_id": proveedor_id,
+                "producto_ids": list(producto_ids),
+            },
+        )
+
+    def vincular_proveedor(
+        self, usuario: Usuario | None, producto_ids: list[int], proveedor_id: int, quitar: bool = False
+    ) -> None:
+        self._llamar(
+            "vincular_proveedor",
+            {
+                "usuario": self._admin(usuario),
+                "producto_ids": list(producto_ids),
+                "proveedor_id": proveedor_id,
+                "quitar": bool(quitar),
+            },
+        )
+
+    def stock_minimo(self) -> int:
+        return self._llamar("stock_minimo")
+
+    def fijar_stock_minimo(self, usuario: Usuario | None, minimo: int) -> None:
+        self._llamar("fijar_stock_minimo", {"usuario": self._admin(usuario), "minimo": minimo})
+
+    def productos_para_reponer(self) -> list[Producto]:
+        return [protocolo.a_producto(d) for d in self._llamar("productos_para_reponer")]
+
+    def fijar_stock_minimo_de(
+        self, usuario: Usuario | None, producto_ids: list[int], minimo: int | None
+    ) -> None:
+        self._llamar(
+            "fijar_stock_minimo_de",
+            {"usuario": self._admin(usuario), "producto_ids": list(producto_ids), "minimo": minimo},
+        )
+
     def listar_productos(self, incluir_inactivos: bool = False) -> list[Producto]:
         datos = self._llamar("listar_productos", {"incluir_inactivos": incluir_inactivos})
         return [protocolo.a_producto(d) for d in datos]
@@ -180,6 +329,7 @@ class SesionRemota(Sesion):
         stock: int,
         por_peso: bool = False,
         es_cigarro: bool = False,
+        reactivar: bool = False,
     ) -> Producto:
         datos = self._llamar(
             "crear_producto",
@@ -191,6 +341,7 @@ class SesionRemota(Sesion):
                 "stock": stock,
                 "por_peso": por_peso,
                 "es_cigarro": es_cigarro,
+                "reactivar": reactivar,
             },
         )
         return protocolo.a_producto(datos)

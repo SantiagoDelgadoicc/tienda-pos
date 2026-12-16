@@ -292,7 +292,7 @@ class TestCobroEnEfectivo:
     def avisos(self, vista, monkeypatch):
         anotados: list[tuple[str, int | None]] = []
         monkeypatch.setattr(
-            vista, "_avisar", lambda texto, exito, duracion_ms=None: anotados.append((texto, duracion_ms))
+            vista, "_avisar", lambda texto, exito, duracion_ms=None, **_: anotados.append((texto, duracion_ms))
         )
         return anotados
 
@@ -305,6 +305,27 @@ class TestCobroEnEfectivo:
         texto, duracion = avisos[-1]
         assert texto.endswith("Vuelto: $2.710") and duracion == venta_view._MENSAJE_VUELTO_MS
         assert len(repo_ventas.del_dia(conexion)) == 1
+
+    def test_el_aviso_del_vuelto_se_va_al_seguir_vendiendo(self, vista, pagos) -> None:
+        """El aviso de la venta va en la cabecera del carrito (2026-12-16) y se va en cuanto
+        se escribe, escanea o agrega el siguiente producto."""
+        pagos[0].append((True, 5000))
+        vista.agregar_por_codigo(COLA)
+        vista.cobrar()
+        assert vista.mensaje.isVisible() and "Vuelto" in vista.mensaje.text()
+        assert vista._temporizador_mensaje.interval() == venta_view._MENSAJE_VUELTO_MS
+        vista.campo_codigo.textEdited.emit("7")
+        assert not vista.mensaje.isVisible() or vista._fundido_mensaje.saliendo
+        # Agregar el siguiente producto también lo retira (desde la lista por peso, por ejemplo).
+        pagos[0].append((True, 5000))
+        vista.cobrar() if vista.carrito.lineas else None
+        vista._avisar("Venta N° 9 registrada\nVuelto: $1", exito=True, de_vuelto=True)
+        vista.agregar_por_codigo(COLA)
+        assert not vista.mensaje.isVisible() or vista._fundido_mensaje.saliendo
+        # Un error no se quita al teclear: es lo que el cajero tiene que leer.
+        vista._avisar("Código no válido", exito=False)
+        vista.campo_nombre.textEdited.emit("p")
+        assert vista.mensaje.isVisible() and not vista._fundido_mensaje.saliendo
 
     def test_pago_justo_no_habla_de_vuelto(self, vista, pagos, avisos) -> None:
         pagos[0].append((True, None))

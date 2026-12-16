@@ -25,7 +25,11 @@ El 2026-10-05 se construyó la **fase 24**: cualquier empleado administra los pr
 nombre al lado del código y el vuelto en efectivo: **fase 25** (D-039), y un recargo de $500 por
 cajetilla de cigarros pagada con tarjeta: **fase 26** (D-040), que migra la base (esquema 8) y
 sube el protocolo a la **versión 10**. Las dos se construyeron ese día y **están instaladas en los
-dos PC desde el 2026-10-10**, junto con la 24. Para retomar, leer primero "Cómo retomar" en
+dos PC desde el 2026-10-10**, junto con la 24. El 2026-10-12 se construyó la **fase 27** (pedir
+por monto lo que se vende por peso; protocolo **11**) y, tras quedarse la caja 2 sin conexión el
+2026-10-21, la **fase 28** (D-041: la dirección del cable se vigila sola). **Las dos están
+instaladas en los dos PC desde el 2026-10-24.** Ese día se construyó la **fase 29** (D-042: un
+producto dado de baja ya no ocupa su código a escondidas; protocolo **12**), sin instalar. Para retomar, leer primero "Cómo retomar" en
 `docs/PLAN.md`.
 
 ## 2. Contexto del cliente
@@ -146,6 +150,31 @@ Pedido el 2026-10-12 (fase 27, D-037 punto 10):
   calcule los gramos, manteniendo lo de escribir los gramos. **Se cobra el monto justo**; la
   fracción de gramo no importa (Santiago, tras probarlo). Protocolo a la **versión 11**.
 
+Pedido el 2026-12-12 (fase 32, D-044), el mismo día:
+
+- **Un documento con los productos que tienen poco stock o no tienen**, cuánto queda de cada uno
+  y **sus proveedores**. **Un campo de stock mínimo en la ficha de cada producto** (lo dijo el
+  cliente); que el vacío use uno general, y el PDF para imprimir, lo decidió Santiago. **Los
+  proveedores** los decidió Santiago el 2026-12-13 (fase 33, D-045): una lista, **varios por
+  producto y varios productos por proveedor**, en una columna del informe agrupado por categoría.
+- **Una categoría en los productos.** Reabre la "familia" retirada el 2026-09-14 (ver 3.3). El
+  2026-12-14 dio las tres que usa: **Abarrotes, Licorería y Confitería**; la base las trae creadas.
+
+Pedido el 2026-12-12 (fase 31), con una foto de la pantalla de venta:
+
+- **En el hueco de la columna derecha, buscar solo entre los productos por peso** ("que sea lo
+  mismo que buscar con nombre, pero que salgan solo los por peso").
+- **Accesos rápidos tipo "cuadraditos"**, como en su programa antiguo (pan, palta). **Se
+  omitieron** (Santiago, tras probar dos versiones): la lista por peso, con los más vendidos del
+  mes primero, ya cumple ese papel.
+
+Pedido el 2026-10-24: **redondear el efectivo** (D-043), porque ya no circulan monedas de $1 y
+$5. Se construyó a la decena según la Ley 20.956 (fase 30), se retiró el 2026-12-12 sin
+instalarse y **Santiago lo repuso el 2026-12-14**, eligiendo la regla de la ley entre cuatro
+opciones: de 1 a 5 se baja, de 6 a 9 se sube, **solo en efectivo** y sobre el total de la venta.
+La regla del cliente ("5 o más, arriba") y redondear a $50 o $100 se descartaron: por arriba es
+cobrar más de lo que permite la ley.
+
 ### 3.2 Decidido por Santiago (dueño del proyecto)
 
 - Alcance: POS con venta e inventario mínimo, no solo consulta de precios.
@@ -183,6 +212,10 @@ Pedido el 2026-10-12 (fase 27, D-037 punto 10):
 - Rubro asumido para el catálogo demo: almacén / minimarket.
 - Reportes mínimos: ventas del día.
 - Descuento manual aplicable a la venta entera o a un producto concreto.
+- **Proveedores, desde el 2026-12-14 (D-046):** una pantalla propia en la barra lateral, con la
+  ficha de contacto de cada proveedor (contacto, teléfono, correo y descripción) y los productos
+  que trae, para cualquier empleado. El informe de reposición es sobrio, como una factura (sin logo
+  ni colores, por pedido de Santiago), y termina con esas fichas.
 - **Productos, desde el 2026-10-05 (D-038):** cualquier usuario con sesión hace en Productos lo
   mismo que el administrador —crear, cambiar precio y stock, dar de baja, ver pendientes— sin PIN.
   Se aceptó el riesgo de que hoy no queda rastro de quién cambió qué (D-018, sin construir).
@@ -244,7 +277,9 @@ categoría por accidente, así que va aparte y explícito:
 
 **Retirado el 2026-09-13:** "un solo local y una sola caja". El cliente lo desmintió.
 
-**Retirado el 2026-09-14:** la **familia** y el **precio de compra** del producto. El 2026-09-13 el
+**Retirado el 2026-09-14:** la **familia** y el **precio de compra** del producto. *(La
+familia volvió el 2026-12-12 como "categoría", pedida por el cliente: fase 32, D-044. El precio de
+compra sigue retirado.)* El 2026-09-13 el
 cliente contó que su sistema anterior guardaba cantidad, precio de compra, precio de venta y
 familia, y de ahí salieron D-016 y D-017. El 2026-09-14 comunicó que esos dos atributos no le
 interesan. Ambas decisiones quedan **retiradas**, y con ellas las preguntas G6 y G7 y **todo informe
@@ -312,13 +347,15 @@ src/tienda_pos/
     estilos.py            paletas, radios, sombras y la hoja de estilos entera
     barra_lateral.py      la navegación
     usuarios_view.py      usuarios por empleado y el PIN generado (D-032)
+    proveedores_view.py   proveedores: ficha de contacto y productos de cada uno (D-046)
+    informe_reposicion.py el PDF de lo que hay que reponer (D-044 a D-046)
     cierre_view.py        cierre diario por caja (D-035)
     efectivo_view.py      arqueo: abrir la caja, retiros y pagos, cerrar contando (D-036)
     iconos.py             los iconos, dibujados con QPainter
     movimiento.py         duraciones, curvas y animaciones compartidas
   utils/                  dinero, códigos de barras, lector, sonido, registro
 tools/                    construir, icono, capturas, acceso directo
-tests/                    798 pruebas
+tests/                    1012 pruebas
 ```
 
 **Regla dura: `services/` y `domain/` no importan nada de Qt.** Así la lógica de negocio se
@@ -355,7 +392,7 @@ python main.py                        # ejecutar
 python main.py --verificar            # arrancar sin interfaz y comprobar que todo va bien
 python main.py --demo                 # con el catálogo y los usuarios de ejemplo, en una base vacía
 python main.py --reiniciar-admin      # recuperar un administrador; solo en el PC de la base
-pytest                                # pruebas (798, cuatro minutos)
+pytest                                # pruebas (1012, cuatro minutos)
 pytest --cov=tienda_pos               # con cobertura
 
 python tools/construir.py             # empaquetar PuntoYFamaCaja.exe

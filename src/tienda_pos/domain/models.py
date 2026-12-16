@@ -66,6 +66,39 @@ class Producto:
     #: Es una cajetilla de cigarros (fase 26, D-040): pagada con débito o crédito, lleva un
     #: recargo fijo por unidad. Nunca a la vez que `por_peso`.
     es_cigarro: bool = False
+    #: La categoría ("Bebidas", "Fiambres"...), si tiene (fase 32). None: sin categoría.
+    categoria_id: int | None = None
+    #: Con cuántas unidades o menos sale en el informe de reposición (fase 32). None: el mínimo
+    #: general del catálogo.
+    stock_minimo: int | None = None
+
+
+@dataclass(slots=True)
+class Categoria:
+    """Una categoría de productos (fase 32). Las crea y les cambia el nombre cualquier empleado."""
+
+    nombre: str
+    id: int | None = None
+    #: Cuántos productos activos la tienen. Solo informativo: lo llena el listado.
+    productos: int = 0
+
+
+@dataclass(slots=True)
+class Proveedor:
+    """Quien trae productos a la tienda (fase 33, D-045). Un proveedor trae varios productos y un
+    producto puede venir de varios proveedores: la relación vive en su propia tabla, no aquí."""
+
+    nombre: str
+    #: Para llamarlo al hacer el pedido. Vacío si no se anotó.
+    telefono: str = ""
+    id: int | None = None
+    #: Datos de contacto (fase 34), todos opcionales: la persona con quien se habla, su correo y
+    #: una descripción libre (qué trae, qué día pasa, cómo se le paga). Salen en el informe.
+    contacto: str = ""
+    correo: str = ""
+    descripcion: str = ""
+    #: Cuántos productos activos trae. Solo informativo: lo llena el listado.
+    productos: int = 0
 
 
 @dataclass(slots=True)
@@ -188,6 +221,15 @@ class Venta:
     #: total = subtotal - descuento + recargo. Cero en efectivo y en las ventas anteriores.
     recargo_clp: int = 0
     lineas: list[LineaVenta] = field(default_factory=list)
+
+    @property
+    def redondeo_clp(self) -> int:
+        """El redondeo del efectivo a la decena (fase 30, Ley 20.956), ya dentro de `total_clp`.
+
+        No tiene columna propia: es lo que separa el total cobrado de la cuenta de siempre. Entre
+        -5 y +4 en efectivo; cero con tarjeta y en las ventas anteriores a la fase 30.
+        """
+        return self.total_clp - (self.subtotal_clp - self.descuento_clp + self.recargo_clp)
 
     @property
     def cantidad_articulos(self) -> int:

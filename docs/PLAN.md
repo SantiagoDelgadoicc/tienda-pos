@@ -409,13 +409,28 @@ Boleta electrónica, impresoras y cajón de dinero **quedan fuera**: es otro pro
 | 23 | La caja principal se congelaba en la tienda | ✅ 2026-09-26 |
 | 24 | Los cajeros pueden crear productos (D-038) | **siguiente** |
 
-### Cómo retomar (estado al 2026-10-12)
+### Cómo retomar (estado al 2026-12-14)
 
-**Dónde está todo:** rama `diseño`, todo subido a GitHub. `main` tiene hasta la fase 26 (PR #13,
-fusionado); **la fase 27 va en un PR aparte**, abierto el 2026-10-13. **798 pruebas en verde.** Esquema de la base en la **versión 8**, protocolo entre cajas en
-la **11**.
+**Dónde está todo:** rama `diseño`. `main` tiene hasta la fase 27 (PR #14, fusionado el
+2026-10-13); **las fases 28, 29 y 31 están en `diseño`, sin subir a GitHub**; la 30 se construyó
+se retiró y se repuso el 2026-12-14. **1012 pruebas en verde.** Esquema de la base en la **versión 10** (fases 32 a 34),
+protocolo entre cajas en la **12** (fases 29 a 34).
 
-**La tienda funciona con la versión de la fase 26** desde el **2026-10-10**: los dos PC
+**Cotizado el 2026-12-14:** $400.000 por las fases 25 a 27 y 30 a 34, con la instalación, en dos
+pagos (nota "Cotización mejoras de octubre a diciembre 2026" en la bóveda). Las 28 y 29 fueron
+arreglos dentro de la marcha blanca y no se cobran.
+
+**Revisado antes de instalar el 2026-12-14, y con el respaldo real el 2026-12-16; pendrive listo** (ver "Revisión antes de la visita", más abajo): la
+base de la versión instalada se actualiza sin perder nada, las dos cajas por la red, y se
+arreglaron dos cosas.
+
+**La tienda funciona con las fases 27 y 28 desde el 2026-10-24**: instaladas en los dos PC
+(confirmado por Santiago). *Por confirmar:* si se hizo la prueba de que la dirección del cable se
+repone sola (punto 3 de `LEEME-PRIMERO.txt`). **Próxima visita: las fases 29 a 31** (protocolo 12: los
+dos PC el mismo día; la 30 es el redondeo del efectivo), con la 32, la 33 y la 34 (categorías, stock mínimo, informe de reposición,
+proveedores y su pantalla), y arreglar en la tienda el "lays" y el Raid (ver fase 29).
+
+Antes, la tienda funcionaba con la versión de la fase 26 desde el **2026-10-10**: los dos PC
 actualizados con `ACTUALIZAR-ESTE-PC.bat`, y Santiago informó que todo salió bien. Fue la primera
 actualización con migración de la base desde que la tienda está en producción. Lo que tiene hoy:
 usuarios por empleado, cierre por caja, arqueo, venta por peso, Productos para todos (D-038),
@@ -447,16 +462,19 @@ Soprole 200ml" (tenía su código de barras como precio; sección 11 de `DESPLIE
 - ¿Se marcan bien débito y crédito tras dos semanas de uso? Si no, se funden en "tarjeta".
 - La boleta electrónica, que es otro proyecto (`docs/BOLETA-ELECTRONICA-SII.md`).
 
-**Fase 27 (2026-10-12), hecha en código y sin instalar:** pedir un producto por peso dando el
-monto, que se cobra justo, y la ventana del vuelto rediseñada. **Protocolo a la 11**: los dos PC
-se actualizan juntos. Falta regenerar capturas y PDF, el pendrive y llevarla a la tienda.
+**Fase 27 (2026-10-12), instalada el 2026-10-24:** pedir un producto por peso dando el monto, que
+se cobra justo, y la ventana del vuelto rediseñada. **Protocolo a la 11.**
 
-**Pendiente de Santiago:** fusionar el PR de la fase 27; cotizar las fases 25 a
+**Fase 28 (2026-10-22), instalada el 2026-10-24:** el 2026-10-21 la caja 2 se quedó sin conexión
+porque el PC 2 perdió su dirección fija del cable (D-041). Se arregló a distancia; para que no
+vuelva a pasar, `PROTEGER-RED.bat` en los dos PC.
+
+**Pendiente de Santiago:** fusionar el PR de la fase 28; cotizar las fases 25 a
 27; cerrar la fase 20 (falta `GUION-DEMO.md`; el `README.md` se puso al día el 2026-10-12).
 
 **Mejoras anotadas, sin pedir:** un **tope al precio** en el formulario de producto (fase 26: un
-código de barras escaneado en el precio quedó guardado como $7,8 billones); que el programa se
-niegue a abrirse dos veces en el mismo PC (hoy solo avisa de que el puerto está ocupado); soltar también las ventanas de Productos, Descuento,
+código de barras escaneado en el precio quedó guardado como $7,8 billones); ~~que el programa se
+niegue a abrirse dos veces en el mismo PC~~ (hecho en la fase 28, tras repetirse el 2026-10-21); soltar también las ventanas de Productos, Descuento,
 Efectivo, Usuarios y Configuración, que siguen sin destruirse al cerrar (fase 25: son de uso
 ocasional, y leen sus campos después de cerrarse, así que cada una pide su cambio y su prueba); la
 trazabilidad del stock (fase 9, D-018), que hace más falta ahora que cualquier cajero cambia
@@ -892,7 +910,7 @@ monto y vale en las dos cajas; nadie puede cobrar un total distinto del que se m
 
 ---
 
-## Fase 27 — Pedir un producto por peso dando el monto ✅ en código
+## Fase 27 — Pedir un producto por peso dando el monto ✅
 
 *2026-10-12.* Pedido por el cliente: cuando le piden "deme $2.000 de marraqueta", el cajero
 calculaba de cabeza cuántos gramos son. Ahora escribe el monto y el programa dice los gramos,
@@ -911,8 +929,8 @@ sin perder lo de siempre (gramos → precio). Ver D-037, punto 10.
       letra gigante, "Paga con" con una pista debajo, y el vuelto en una franja verde con su
       rótulo al lado
 - [x] Manual, sección 6: "Deme dos mil pesos de pan"
-- [ ] Capturas y PDF del manual regenerados
-- [ ] Pendrive e instalación en los dos PC
+- [x] Capturas y PDF del manual regenerados (2026-10-22, con la fase 28)
+- [x] Instalada en los dos PC el 2026-10-24, con la fase 28
 
 **Sin cambio de base** (`venta_linea.subtotal_clp` ya guardaba el importe de la línea), pero
 **protocolo a la 11**: los dos PC se actualizan juntos.
@@ -922,12 +940,336 @@ $2.000 justos, en la pantalla y en la venta guardada; escribir los gramos funcio
 
 ---
 
+## Fase 28 — La caja 2 sin conexión: la dirección del cable se vigila sola (D-041) ✅
+
+*2026-10-21/22.* **Lo que pasó.** La caja 2 decía "No hay conexión con la caja principal". Se
+diagnosticó a distancia, con fotos:
+
+1. En el PC 1, el programa abierto no había podido abrir el puerto 8477 (WinError 10048): había
+   otra copia abierta. Se arregló reiniciando el PC 1 y dejando que el programa se abriera solo.
+2. Aun así, la caja 2 seguía sin conexión: el navegador del PC 2 no llegaba a
+   `192.168.50.1:8477` ("tardó demasiado en responder"), y el del PC 1 sí. `ipconfig`: el PC 1
+   tenía `192.168.50.1` en el cable; **el PC 2 tenía `169.254.187.210`, "de configuración
+   automática"**, en vez de `192.168.50.2`. El cable estaba bien: con el cable cortado no hay
+   dirección ninguna.
+3. Se arregló con `netsh interface ipv4 set address name="Ethernet" static 192.168.50.2
+   255.255.255.0` en el PC 2, como administrador.
+
+**Causa.** Algo le borró al PC 2 la dirección fija; casi seguro una actualización de Windows o
+del controlador. El kit la ponía sin apagar la automática (DHCP) de forma explícita.
+
+- [x] `_red_cable.ps1` apaga la automática antes de poner la fija
+- [x] `-Proteger`: tarea "Punto y Fama - Vigilar red" (SYSTEM, al encender y cada 10 minutos)
+      que repone la dirección si falta, reconociendo la tarjeta por su MAC, y lo anota en
+      `C:\ProgramData\PuntoYFama\red\vigilar.log`. Si está bien, no toca nada
+- [x] El script de la tarea, en una carpeta que solo SYSTEM y Administradores escriben
+- [x] `-Simular`, para ver lo que haría sin tocar nada
+- [x] `PROTEGER-RED.bat`: elige la dirección según `red.json`; no toca base ni programa.
+      `PASO-3` y `PASO-4` también instalan la vigilancia
+- [x] La caja 2 dice cuándo la culpa es suya (`red/diagnostico.py`): sin dirección en la red de
+      la principal, el aviso lo dice y nombra `PROTEGER-RED.bat`
+- [x] Pruebas: `test_diagnostico_red.py` (13); `PROTEGER-RED.bat` probado con los cuatro casos de
+      `red.json`, con dobles en vez de los scripts reales
+- [x] **El programa no se abre dos veces en el mismo equipo** (2026-10-24, pedido por Santiago;
+      estaba en "Mejoras anotadas"). La otra mitad del 2026-10-21: un candado (`QLockFile`,
+      `programa.lock` en la carpeta de datos); la segunda copia avisa "ya está abierto" y se
+      cierra. Un programa que muere de golpe no deja el candado puesto. El rescate de
+      administrador también se niega con el programa abierto. Pruebas en
+      `test_una_sola_copia.py` (5), con un segundo proceso de verdad
+- [ ] **Sin probar en un equipo con cable:** registrar la tarea y cambiar la dirección. El de
+      desarrollo no tiene tarjeta de cable; se probó en simulado. Se prueba en la tienda
+- [x] **Pendrive listo (2026-10-24)**, `E:\PUNTO-Y-FAMA`: programa (173 archivos), kit (16) y manual comparados
+      por SHA-256 con el original, sin diferencias; `--verificar` desde el pendrive, correcto.
+      816 pruebas en verde
+- [x] Instalada en los dos PC el 2026-10-24
+- [ ] *Por confirmar:* la prueba de abajo (la dirección se repone sola)
+
+**Criterio de aceptación, en la tienda:** tras `PROTEGER-RED.bat` en los dos PC, en el PC 2
+(como administrador) se pone a propósito la automática —`netsh interface ipv4 set address
+name="Ethernet" dhcp`—; en 10 minutos como mucho, o al reiniciar, vuelve sola a `192.168.50.2`,
+la caja 2 conecta y `vigilar.log` lo cuenta.
+
+---
+
+## Fase 29 — Los productos dados de baja ya no ocupan su código a escondidas ✅ en código
+
+*2026-10-24.* **Lo que pasó.** En la tienda, un Raid "no funcionaba": al cargarlo decía "Ya existe
+un producto con ese código", no aparecía al buscarlo, y al escanearlo tampoco. Se revisó el
+respaldo del PC 1 de ese día (`RESPALDOS\PC1-20261024-124314`, 1.035 productos):
+
+- **Un "lays" (`7802000021763`) dado de baja el 2026-09-14** se escaneó **11 veces** como "no
+  encontrado" hasta el 2026-10-19, y hay un "lays queso cheddar" cargado con un código inventado
+  (`2896527`). Es el mismo síntoma: un producto dado de baja **sigue ocupando su código**, no se
+  ve en ninguna lista, no se vende, y el programa no tenía forma de verlo ni de reactivarlo.
+- **El Raid** es casi seguro "Raid mata mosca, mosquito y zancudos 255g", cargado el 2026-10-24 a
+  las 08:41 con un código inventado (`2896533`). **Su código real no está en el respaldo**, así
+  que no se pudo confirmar quién lo ocupa. Con esta versión, escanearlo dirá el nombre del
+  producto que lo tiene.
+
+**El hueco.** Desde D-038 cualquier empleado da de baja productos, y la baja es lógica (no se
+borra, por el historial). Pero el código quedaba ocupado, y los mensajes no decían por quién.
+
+- [x] `ProductoDeBaja` (un `ProductoNoEncontrado` que dice de qué producto era el código)
+- [x] Escanear un código dado de baja: la venta dice "«lays» (código …) está dado de baja. Para
+      venderlo, actívelo en Productos"; la consulta de precio, lo mismo. Sigue quedando en
+      pendientes
+- [x] **Crear un producto con ese código pregunta si activarlo**, con los datos que se
+      escribieron. Es el mismo registro: sus ventas pasadas se conservan. Recomendado por Claude
+      y aceptado por Santiago al pedir "hay que trabajar"
+- [x] "Ya existe un producto con el código …" dice ahora **de cuál** («nombre»), al crear y al
+      cambiar un código; cambiar al código de uno dado de baja explica cómo usarlo
+- [x] **Protocolo a la versión 12** (error nuevo y `crear_producto` con `reactivar`)
+- [x] Pruebas: `test_productos_de_baja.py` (18), con un servidor de verdad para la caja 2
+- [ ] Instalar en los dos PC (protocolo 12: el mismo día)
+- [ ] **En la tienda, arreglar los datos:** escanear la bolsa del "lays" y el Raid; donde diga
+      "dado de baja", crearlo en Productos con su código y su nombre (el programa ofrece
+      activarlo); después dar de baja los que quedaron con código inventado (`2896527`,
+      `2896533`) si son el mismo producto
+
+**Criterio de aceptación:** escanear un producto dado de baja dice su nombre; crearlo con su
+código lo trae de vuelta con los datos nuevos y sus ventas anteriores; nadie vuelve a ver "ya
+existe" sin saber de qué producto se trata.
+
+---
+
+## Fase 31 — La lista de los productos por peso, en la venta ✅ en código
+
+*2026-12-12.* Pedido por el cliente, con una foto de la pantalla de venta marcando el hueco de la
+columna derecha: buscar ahí solo entre los productos por peso y verlos en lista. También pidió
+"cuadraditos" de acceso rápido, como en su programa antiguo.
+
+- [x] **En el hueco: un buscador "Por peso" y, debajo, la lista** de los productos por peso, cada
+      fila con el nombre y el precio del kilo, los más vendidos del mes primero
+- [x] Filtra sin tildes ni mayúsculas, con varias palabras en cualquier orden ("jamon" encuentra
+      "Jamón pierna"). Un clic en una fila, o Enter, la agrega: es lo mismo que escanearla, abre
+      la ventana del peso. ↑↓ recorren la lista sin soltar el buscador; Escape vuelve al escaneo
+- [x] **Solo usa el espacio que sobra**: la tarjeta no reclama altura. Si el hueco se achica, la
+      lista se acorta y se desplaza; si no cabe, se oculta antes que encimarse
+- [x] ~~**El aviso de cada escaneo flota** sobre el final de la lista~~. *Desde el 2026-12-16 el
+      aviso va en la cabecera del carrito y al agregar no hay aviso (ver "Revisión antes de la
+      visita")*
+- [x] Ni el buscador ni la lista le quitan el foco a la pistola
+- [x] La lista se pide con una consulta propia (`productos_por_peso`), no con el catálogo entero:
+      en la caja 2 cruza la red. Va en el **protocolo 12**, que todavía no se instala
+- [x] Se recarga al volver a la pantalla de venta; si la principal no contesta, queda la de antes
+- [x] **Arreglado de paso:** con la letra "muy grande", el botón "Efectivo" se cortaba
+      ("Efectivc"; se ve en la foto del cliente). El selector de medio ya no crece con la letra,
+      como los demás controles que se usan de cerca
+- [x] Pruebas: `test_accesos_por_peso.py` (19), con la caja 2 contra un servidor de verdad
+- [ ] Instalar con la fase 29 (protocolo 12: los dos PC el mismo día)
+
+**Lo que se probó y se descartó (Santiago, 2026-12-12):** primero, cuadrados en el hueco, que con
+la letra agrandada de la tienda aplastaban la tarjeta de cobro; después, cuadrados desplegados
+encima del carrito, que a Santiago no le gustaron. **Los accesos rápidos se omiten:** la lista,
+con los más vendidos primero, ya cumple ese papel.
+
+**Criterio de aceptación:** en la tienda, con su letra y a mitad de venta, el cajero escribe "pan"
+en "Por peso" o hace clic en la fila del pan, escribe los gramos y el pan queda en el carrito, sin
+que la tarjeta de cobro cambie de lugar.
+
+---
+
+## Fase 32 — Categorías de productos e informe de reposición en PDF (D-044) ✅ en código
+
+*2026-12-12.* Pedido el mismo día que la fase 31: un documento con los productos que tienen poco
+stock o no tienen, cuánto queda de cada uno y sus proveedores, y una categoría en los productos.
+Santiago decidió primero un mínimo único para todo el catálogo; **ese mismo día el cliente
+pidió que cada producto tenga su mínimo en la ficha**, y quedó así: **el suyo, o el general si se
+deja vacío**. **PDF para imprimir** y los **proveedores, por decidir** (ver "Decisiones
+pendientes"), por decisión de Santiago. Va sumado a la cotización de las fases 25 a 31.
+
+- [x] **Migración 9 (esquema a la versión 9):** tabla `categoria` (nombre único, sin distinguir
+      mayúsculas), `producto.categoria_id` y `producto.stock_minimo`, nulas; borrar una categoría
+      deja a sus productos sin categoría (`ON DELETE SET NULL`), nunca los borra. **Crea las tres
+      de la tienda: Abarrotes, Licorería y Confitería** (las dio el cliente el 2026-12-14; se
+      agregaron a la migración porque todavía no está instalada en la tienda)
+- [x] **Stock mínimo en la ficha de cada producto**; vacío, usa el general (5 mientras no se
+      cambie). Lo que se vende por peso no lo muestra
+- [x] Servicio: crear, cambiar nombre y borrar categorías; **ponerle una categoría a varios
+      productos de una vez** (el catálogo de la tienda tiene unos mil sin categoría); el mínimo de
+      stock en `meta` ($5 por defecto, de 0 a 100.000), y lo que tiene el mínimo o menos. Cualquier
+      empleado con sesión, como el resto de Productos (D-038)
+- [x] **El informe deja fuera lo que se vende por peso** (su stock son gramos que nadie pesa,
+      D-037) y lo dado de baja; incluye el stock negativo (vendido sin cargar) y lo marca en rojo
+- [x] Productos: columna y **filtro por categoría**; marcar varias filas (Ctrl o Mayús) y
+      "Categoría" para ponérsela de una vez, escribiendo una nueva o eligiendo una existente; desde
+      ahí también se cambia el nombre de una o se borra; la categoría en el formulario del producto
+- [x] El rojo del stock bajo en la lista sigue al mínimo de cada producto (antes era un 5 fijo)
+- [x] **"Reponer (PDF)"**: pregunta el mínimo general (y lo guarda), arma el PDF agrupado por
+      categoría, con cuánto queda, el mínimo con que entró y una columna en blanco para el pedido, lo guarda en
+      `Documentos\Punto y Fama` y lo abre para imprimir. Con `QPdfWriter`: sin dependencias nuevas
+- [x] Productos en dos filas (filtros arriba, acciones abajo): con la letra de la tienda, una sola
+      fila con los filtros y seis botones no cabía
+- [x] Protocolo: 9 operaciones nuevas y el producto trae `categoria_id` y `stock_minimo`. Sigue en la **12**, que
+      todavía no se instala
+- [x] Pruebas: `test_categorias_y_reposicion.py` (46), con migración desde una base de la versión 8
+      y la caja 2 contra un servidor de verdad
+- [ ] **Probar la migración con una copia del respaldo real del PC 1** antes de llevarla (sin
+      pendrive el 2026-12-12)
+- [ ] Instalar con las fases 29, 31 y 33
+
+**Criterio de aceptación:** en la tienda, el dueño marca varios productos y les pone "Bebidas";
+les pone un mínimo a los cigarros; pide "Reponer (PDF)" y le sale una hoja por categorías con lo que
+está en su mínimo o por debajo, lista para imprimir.
+
+---
+
+## Fase 33 — Proveedores de cada producto (D-045) ✅ en código
+
+*2026-12-13.* Lo que faltaba del pedido de la fase 32: los proveedores en el informe de
+reposición. **Santiago decidió** una lista de proveedores, y que **un proveedor trae varios
+productos y un producto puede venir de varios proveedores**. El informe **sigue agrupado por
+categoría**, con el proveedor en una columna. El teléfono del proveedor, opcional, lo agregó Claude
+para que la hoja sirva para llamar al hacer el pedido.
+
+- [x] **Migración 10 (esquema a la versión 10):** tablas `proveedor` (nombre único sin distinguir
+      mayúsculas, teléfono opcional) y `producto_proveedor` (los pares); borrar un proveedor borra
+      sus pares, nunca los productos
+- [x] Servicio: crear, editar y borrar proveedores; dejar a un producto con ciertos proveedores
+      (el formulario) y **agregar o quitar un proveedor a varios productos de una vez**, sin tocar
+      los otros proveedores que ya tenían. Cualquier empleado con sesión (D-038)
+- [x] Productos: botón **"Proveedores"** (la lista, con teléfono y cuántos productos trae, y
+      agregar o quitar el elegido a los productos marcados); columna **Proveedores** en la lista
+      (acortada si es muy larga) y el filtro de texto también busca por proveedor
+- [x] Formulario del producto: **"Proveedores … Elegir…"** abre una lista con casillas; si el
+      proveedor no existe, se escribe y se agrega ahí mismo
+- [x] El PDF de reposición lleva la columna **Proveedor**
+- [x] Protocolo: 7 operaciones nuevas, en la **12**, que todavía no se instala
+- [x] Pruebas: `test_proveedores.py` (38), con migración desde una base de la versión 9 y la caja 2
+      contra un servidor de verdad
+- [ ] Probar la migración con una copia del respaldo real del PC 1 (junto con la 9)
+- [ ] Instalar con las fases 29, 31 y 32
+- [ ] Cargar los proveedores del catálogo real: lo hace la tienda, marcando productos y usando
+      "Agregar a los marcados"
+
+**Criterio de aceptación:** en la tienda, el dueño crea "Coca Cola", marca las bebidas y se lo
+agrega a todas; a una le agrega también el mayorista; pide "Reponer (PDF)" y cada producto sale con
+sus proveedores.
+
+---
+
+## Fase 34 — Pantalla Proveedores, con su ficha de contacto, e informe más formal (D-046) ✅ en código
+
+*2026-12-14.* Pedido de Santiago tras ver el informe: que el documento sea **"un poco más
+profesional"**, con **un apartado de información de contacto**, y **una pantalla de proveedores**
+donde llenar esos datos y **asignar desde ahí qué productos trae cada proveedor**.
+
+- [x] **Ficha de contacto:** persona de contacto, correo y descripción libre (qué trae, qué día
+      pasa, cómo se le paga), además del nombre y el teléfono. Todo opcional menos el nombre; el
+      correo se revisa que lo parezca. Va en la **migración 10**, que todavía no se instala
+- [x] Servicio `fijar_productos_de_proveedor`: deja a un proveedor con exactamente esos productos.
+      Solo toca los activos: lo de un producto dado de baja se conserva por si vuelve
+- [x] **Pantalla Proveedores** en la barra lateral, debajo de Productos, para cualquier empleado
+      (D-038): lista con buscador (nombre o contacto) y, a la derecha, la ficha del elegido con
+      sus datos y los productos que trae. **"Elegir productos…"** abre el catálogo entero con
+      casillas, los que ya trae primero, buscador y "Ver solo los marcados"
+- [x] El botón "Proveedores" de Productos sigue, para agregar o quitar un proveedor a los
+      productos marcados en la lista
+- [x] **Informe rehecho, sobrio como una factura** (Santiago pidió primero "más profesional" y,
+      al ver una versión con logotipo, colores y cifras en recuadros, "lo más simple pero funcional
+      e informativo posible"): en blanco y negro, sin logotipo ni colores. Arriba el negocio, la
+      fecha larga y quién lo preparó, y una línea con cuántos hay por reponer, sin stock y sin
+      proveedor; una sola tabla con una fila por categoría, cuyos títulos se repiten en cada hoja;
+      lo agotado en negrita; "Sin proveedor" donde falta; y al final **"Contacto de
+      proveedores"**: los de este pedido, con contacto, teléfono, correo, descripción y cuántos
+      productos suyos hay que reponer. "Página X de Y" al pie de cada hoja
+- [x] Protocolo: `crear_proveedor` y `editar_proveedor` llevan la ficha, y una operación nueva,
+      `fijar_productos_de_proveedor`. Sigue en la **12**, que todavía no se instala
+- [x] Pruebas: `test_proveedores_ficha.py` (39)
+- [ ] Instalar con las fases 29, 31, 32 y 33, y probar antes la migración con el respaldo real
+- [ ] Cargar las fichas y los productos de cada proveedor en la tienda
+
+**Criterio de aceptación:** en la tienda, el dueño crea "CCU" con su contacto y correo, le marca
+sus productos desde la pantalla Proveedores, pide "Reponer (PDF)" y al final del informe sale la
+ficha de CCU con cuántos productos suyos hay que pedir.
+
+---
+
+## Revisión antes de la visita (2026-12-14) ✅
+
+Antes de instalar las fases 29 a 34, una prueba de punta a punta contra **la versión que está en
+la tienda** (`975013e`), sin el respaldo real (no había pendrive):
+
+- [x] Con el programa instalado se armó una base v8 como la de la tienda: 20.075 productos,
+      cigarros, por peso, el Raid y el "lays" dados de baja, 60 ventas en los tres medios y las
+      dos cajas abiertas con retiro y pago a proveedor
+- [x] **Actualizarla a la v10** con el programa nuevo: 30 ms; integridad y claves foráneas bien;
+      productos, ventas, líneas, usuarios, turnos, movimientos, stock, precios y totales
+      **idénticos**; las tres categorías creadas una sola vez aunque se abra dos veces; las
+      ventas viejas sin redondeo
+- [x] **Por la red**, con la caja 2: 80 comprobaciones del redondeo (1–5 baja, 6–9 sube, $5 → $0,
+      tarjeta exacta, cigarros con recargo, pan por monto), productos dados de baja y
+      reactivarlos, categorías, proveedores con sus fichas y errores, mínimos, informe, arqueo
+      (el cierre cuadra exacto con el redondeo) y cierre por caja. **Sin fallas**
+- [x] **Versiones mezcladas:** caja vieja con servidor nuevo y al revés, las dos avisan al arrancar
+      y no dejan trabajar
+- [x] Velocidad: escanear por la red, igual que la versión instalada (unos 20 ms); el PDF con
+      3.250 productos, 3 s; Productos con 20.000 filas, 0,6 s. Cada pantalla abierta sobre la base
+      actualizada, con letra muy grande, sin errores
+- [x] `PuntoYFamaCaja.exe --verificar` sobre una copia de la base v8: CORRECTO
+- [x] **Arreglado: buscar por nombre no ignoraba las tildes.** `LIKE ... COLLATE NOCASE` de SQLite
+      solo iguala mayúsculas en letras sin tilde: "jamon" no encontraba "Jamón", ni "ñoquis" a
+      "ÑOQUIS". Ahora se compara sin tildes ni mayúsculas (`utils/texto.py`, una función
+      `sin_tildes` registrada en cada conexión), y `%` y `_` se buscan tal cual. Venía de antes
+- [x] **Arreglado: `--verificar` no respaldaba antes de abrir la base**, y abrirla la migra. En la
+      tienda no era un riesgo (el `.bat` respalda primero), pero ahora respalda como el arranque
+- [x] Pruebas: `test_busqueda_sin_tildes.py` (9)
+- [x] **Con el respaldo real del PC 1** (2026-12-16, `RESPALDOS\PC1-20261024-124314`: 1.035
+      productos, 3.841 ventas, 12 usuarios, versión 8): actualizada a la 10 en 10 ms, **las siete
+      tablas idénticas fila por fila**; ninguna venta antigua muestra redondeo; el cierre del
+      23/10 cuadra en las dos cajas; 43 de los 152 productos con tilde ahora se encuentran sin
+      ella; el `.exe` del pendrive pasa `--verificar` sobre esa copia
+- [x] **Pendrive armado el 2026-12-16** en `E:\Principal\PUNTO-Y-FAMA` (la carpeta se movió ahí):
+      programa nuevo comparado archivo por archivo (173, iguales), `LEEME-PRIMERO.txt` de esta
+      visita, manual nuevo. Los `.bat` no cambiaron desde la visita del 2026-10-24
+- [ ] **Datos de la tienda que hay que corregir allá** (no son errores del programa): 111
+      productos con stocks imposibles (el código de barras escrito en Stock, parece) y 42
+      negativos. El informe de reposición no sirve para ellos hasta contarlos
+- [x] **El aviso, a la cabecera del carrito** (2026-12-16, pedido de Santiago): el aviso verde que
+      salía con cada producto flotaba sobre la lista por peso, la tapaba y quitaba agilidad (el de
+      la venta con vuelto duraba 30 s y parecía pegado). Ahora **al agregar no hay aviso: la línea
+      agregada queda en verde** hasta el siguiente cambio del carrito, con o sin movimiento; la
+      venta registrada, el vuelto y los errores salen en una línea al lado del título "Carrito",
+      donde no tapan ni mueven nada. El de la venta se va al empezar el siguiente producto
+
+---
+
+## Fase 30 — En efectivo se cobra a la decena (D-043) ✅ en código
+
+*Construida el 2026-10-24, retirada el 2026-12-12 sin instalarse y **repuesta el 2026-12-14**
+(Santiago eligió la regla de la ley).* **Pedido por el cliente**, porque en Chile ya no se paga
+con monedas de $1 y $5; se nota sobre todo en lo que se vende por peso ($2.797). Como la **Ley
+20.956**: **de 1 a 5 se baja, de 6 a 9 se sube**, **solo en efectivo**, sobre el **total** de la
+venta y no producto por producto.
+
+- [x] `services/venta.redondeo_efectivo` y `Carrito.redondeo_clp`; `total_con(EFECTIVO)` ya
+      redondeado. **Lo decide el servidor**, como el recargo: la caja solo lo muestra
+- [x] Sin cambio de base: el redondeo va dentro de `venta.total_clp`, y `Venta.redondeo_clp` es
+      la diferencia con subtotal − descuento + recargo. El arqueo suma `total_clp`, así que **el
+      efectivo esperado es lo que de verdad entró al cajón**
+- [x] Pantalla de venta: fila "REDONDEO" en efectivo (la misma del recargo, que nunca va con
+      efectivo); el vuelto se calcula sobre el total redondeado
+- [x] Ventas del día y cierre muestran el redondeo de cada venta
+- [x] Pruebas: `test_redondeo_efectivo.py` (25), con la caja 2 contra un servidor de verdad
+- [x] Repuesta con `git revert` del revert: el código entró sin conflictos sobre las fases 31 a
+      34, y la suite entera pasa
+- [ ] Instalar con las fases 29 y 31 a 34 (protocolo 12)
+
+**Criterio de aceptación:** 350 g de jamón ($2.797) se cobran $2.800 en efectivo y $2.797 con
+débito; el cierre y el arqueo cuadran con lo cobrado.
+
+---
+
 ## Decisiones pendientes
 
 Resueltas en esta etapa: **instalador** → D-020 · **segunda caja** → D-015 · **trazabilidad de
 inventario** → D-018.
 
 Siguen abiertas:
+
+- [x] ~~**Proveedores**~~ → **decidido el 2026-12-13** (D-045, fase 33): lista de proveedores,
+      varios por producto, columna en el informe agrupado por categoría. *Queda abierto:* si el
+      "pago a proveedor" de Efectivo debería elegir de esta lista en vez de escribir el nombre
 
 - [ ] **Arranque automático al encender el PC.** Recomendación: **no** por defecto. Secuestra el
       equipo, complica las actualizaciones y estorba si el PC se usa para otra cosa. Se deja acceso

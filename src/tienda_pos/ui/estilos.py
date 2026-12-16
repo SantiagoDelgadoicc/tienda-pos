@@ -451,13 +451,16 @@ QFrame#tarjeta {{
 /* Selector del medio de pago, sobre el botón de cobrar (fase 17, D-034). El elegido lleva el
    color de su medio; efectivo, el de lo corriente. Cada medio tiene el mismo color aquí y en el
    cierre, que es lo que hace que el color diga algo. */
+/* El selector de medio no crece con la letra: se usa de cerca, y en su tercio de la columna
+   (81 px) "Efectivo" en negrita no cabía a 18 px y se veía "Efectivc" (visto en la tienda,
+   2026-12-12). Relleno lateral corto por lo mismo. */
 QPushButton#segmentoPago {{
     background-color: {p.superficie};
     color: {p.texto_suave};
     border: 1px solid {p.borde_fuerte};
     border-radius: {RADIO_PILDORA_BAJA}px;
-    padding: 7px 10px;
-    font-size: 14px;
+    padding: 7px 6px;
+    font-size: 14px; /* fijo */
     font-weight: 600;
 }}
 QPushButton#segmentoPago:hover {{
@@ -538,6 +541,58 @@ QLineEdit#campoNombre:focus {{
     border: 2px solid {p.acento};
     padding: 20px 15px;
 }}
+/* El buscador de la lista por peso (fase 31): corto, para que quepa en el hueco de la columna.
+   Sin color propio: el rojo es del foco y el verde de lo que confirma. */
+QLineEdit#campoPorPeso {{
+    background-color: {p.superficie};
+    border: 1px solid {p.borde_fuerte};
+    border-radius: {RADIO_PEQUENO}px;
+    padding: 8px 10px;
+    font-size: 15px;
+    color: {p.texto};
+}}
+QLineEdit#campoPorPeso:focus {{
+    border: 2px solid {p.acento};
+    padding: 7px 9px;
+}}
+/* La lista de productos por peso (fase 31): filas como las de la búsqueda por nombre. El
+   nombre y el precio los pinta el delegado; aquí, el fondo, el marco y la fila marcada. */
+QListWidget#listaPorPeso {{
+    background-color: {p.superficie};
+    border: 1px solid {p.borde};
+    border-radius: {RADIO_PEQUENO}px;
+    font-size: 15px;
+    outline: none;
+}}
+QListWidget#listaPorPeso::item {{
+    border-bottom: 1px solid {p.borde_suave};
+}}
+QListWidget#listaPorPeso::item:hover {{
+    background-color: {p.superficie_alterna};
+}}
+QListWidget#listaPorPeso::item:selected {{
+    background-color: {p.seleccion};
+    color: {p.texto};
+}}
+/* Los proveedores de un producto (fase 33): una casilla por fila. */
+QListWidget#listaProveedores {{
+    background-color: {p.superficie};
+    color: {p.texto};
+    border: 1px solid {p.borde};
+    border-radius: {RADIO_PEQUENO}px;
+    outline: none;
+}}
+QListWidget#listaProveedores::item {{
+    padding: 6px 4px;
+    border-bottom: 1px solid {p.borde_suave};
+}}
+QListWidget#listaProveedores::item:hover {{
+    background-color: {p.superficie_alterna};
+}}
+QListWidget#listaProveedores::item:selected {{
+    background-color: {p.seleccion};
+    color: {p.texto};
+}}
 QListView#listaNombres {{
     background-color: {p.superficie};
     color: {p.texto};
@@ -555,7 +610,7 @@ QListView#listaNombres::item:selected {{
     color: {p.acento_fuerte};
 }}
 
-QLineEdit, QSpinBox {{
+QLineEdit, QSpinBox, QPlainTextEdit#campoDescripcion {{
     background-color: {p.superficie};
     border: 1px solid {p.borde_fuerte};
     border-radius: {RADIO_PEQUENO}px;
@@ -563,7 +618,7 @@ QLineEdit, QSpinBox {{
     font-size: 15px;
     color: {p.texto};
 }}
-QLineEdit:focus, QSpinBox:focus {{
+QLineEdit:focus, QSpinBox:focus, QPlainTextEdit#campoDescripcion:focus {{
     border: 1px solid {p.acento};
 }}
 QLineEdit:disabled, QSpinBox:disabled {{
@@ -907,7 +962,7 @@ QLabel#mensajeExito {{
     color: {p.exito};
     border: 1px solid transparent;
     border-radius: {RADIO_ANIDADO}px;
-    padding: 14px 18px;
+    padding: 3px 14px;
     font-size: 15px;
     font-weight: 700;
 }}
@@ -916,7 +971,7 @@ QLabel#mensajeError {{
     color: {p.error};
     border: 1px solid transparent;
     border-radius: {RADIO_ANIDADO}px;
-    padding: 14px 18px;
+    padding: 3px 14px;
     font-size: 15px;
     font-weight: 700;
 }}

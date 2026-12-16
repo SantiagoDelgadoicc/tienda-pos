@@ -286,6 +286,7 @@
     <tr><td>Ver cuánto debería haber en el cajón</td><td>No</td><td>Sí</td></tr>
     <tr><td>Ventas por caja y ventas del día</td><td>No</td><td>Sí</td></tr>
     <tr><td>Productos: cargar, cambiar precio y stock, dar de baja</td><td>Sí</td><td>Sí</td></tr>
+    <tr><td>Proveedores: sus datos de contacto y qué productos trae cada uno</td><td>Sí</td><td>Sí</td></tr>
     <tr><td>Empleados y claves</td><td>No</td><td>Sí</td></tr>
   </table>
 
@@ -415,7 +416,7 @@
   <ol class="pasos">
     <li><strong>Escanee cada producto</strong> con el lector. Si el código está borrado o no hay lector, escriba el número y pulse <kbd>Enter</kbd>. Si escanea dos veces el mismo, se suma en la misma línea. Si no tiene código, como el pan, escriba parte del nombre en el campo <strong>Por nombre</strong>, al lado del código, y elíjalo con las flechas y <kbd>Enter</kbd>. Si el producto se vende por peso, el programa pide los gramos (sección 6).</li>
     <li><strong>Marque cómo paga el cliente</strong>, bajo el total: <span class="efectivo">Efectivo</span>, <span class="debito">Débito</span> o <span class="credito">Crédito</span>. Con <kbd>F11</kbd> se pasa de uno a otro sin el mouse. Si no toca nada, queda en efectivo.</li>
-    <li><strong>Cobre con <kbd>F12</kbd></strong> o con el botón verde <strong>Cobrar</strong>. <strong>En efectivo</strong> se abre una ventana: escriba con cuánto paga el cliente y el programa muestra el <strong>vuelto</strong> en grande; si paga justo, basta con <kbd>Enter</kbd>. Con tarjeta, solo confirme; si hay cigarros, el total ya incluye el recargo por cajetilla, que se ve aparte sobre el total. La venta queda guardada a su nombre, en su caja y con su medio de pago, y la pantalla queda lista para el siguiente cliente.</li>
+    <li><strong>Cobre con <kbd>F12</kbd></strong> o con el botón verde <strong>Cobrar</strong>. <strong>En efectivo</strong> se abre una ventana: escriba con cuánto paga el cliente y el programa muestra el <strong>vuelto</strong> en grande; si paga justo, basta con <kbd>Enter</kbd>. <strong>En efectivo el total se redondea a la decena</strong>, como manda la ley: si termina en 1 a 5 se baja, y en 6 a 9 se sube ($2.797 se cobran $2.800). Se ve como "Redondeo" sobre el total. Con tarjeta se cobra exacto, y solo hay que confirmar; si hay cigarros, el total ya incluye el recargo por cajetilla, que se ve aparte sobre el total. La venta queda guardada a su nombre, en su caja y con su medio de pago, y la pantalla queda lista para el siguiente cliente.</li>
   </ol>
 
   <div class="aviso">
@@ -446,6 +447,9 @@
       <li>Se abre una ventana: <strong>escriba los gramos</strong>, por ejemplo 350, y pulse <kbd>Enter</kbd>. El precio se ve antes de aceptar.</li>
     </ol>
   </div>
+
+  <h2>La lista "Por peso"</h2>
+  <p>A la derecha, sobre el total, está la lista de todo lo que se vende por peso, los más vendidos primero, con el precio del kilo. Haga clic en uno, o escriba parte del nombre en <strong>Por peso</strong> ("pan") y pulse <kbd>Enter</kbd>: se abre la ventana del peso, igual que al escanearlo. Las flechas <kbd>↑</kbd> <kbd>↓</kbd> recorren la lista y <kbd>Esc</kbd> vuelve al código de barras.</p>
 
   <h2>"Deme dos mil pesos de pan"</h2>
   <p>Si el cliente pide un monto en vez de un peso, pulse <kbd>Tab</kbd> para pasar al campo <strong>En pesos</strong> y escriba el monto, por ejemplo 2000. El programa dice cuántos gramos son: pese hasta ahí y pulse <kbd>Enter</kbd>. Se cobra el monto pedido, justo. Si prefiere cobrar lo que marcó la balanza, vuelva a los gramos y escriba el peso.</p>
@@ -521,7 +525,7 @@
     </figure>
     <div>
       <p><strong>Si el producto existe pero el código no se lee</strong>, búsquelo en el campo <strong>Por nombre</strong> (<kbd>F3</kbd>) y elíjalo de la lista.</p>
-      <p><strong>Si el producto no está cargado</strong>, no hace falta anotarlo en un papel: el sistema guarda el código en una lista de pendientes, y cualquiera lo puede cargar después en Productos (sección 14).</p>
+      <p><strong>Si el producto no está cargado</strong>, cualquiera lo puede cargar en Productos (sección 14).</p>
     </div>
   </div>
 </section>
@@ -699,8 +703,11 @@
     <tr><td>Cigarros</td><td>Marque <strong>Es cigarro</strong>: con débito o crédito, cada cajetilla lleva un recargo (hoy $500). <span class="boton">Cambiar recargo</span>, abajo de la lista, pide el PIN del dueño.</td></tr>
     <tr><td>Producto por peso</td><td>Marque <strong>Se vende por peso</strong>: el precio pasa a ser el del kilo y el stock se anota en gramos. Al llegar a cero se queda en cero. Si no tiene código, como el pan, déjelo vacío y el sistema le pone uno.</td></tr>
     <tr><td>Cambiar un precio</td><td><strong>Editar</strong>, o doble clic en el producto. El precio nuevo se ve al instante en las dos cajas. Las ventas pasadas conservan el precio al que se vendieron.</td></tr>
-    <tr><td>Dar de baja</td><td>El producto deja de venderse, pero <strong>no se borra</strong>: las ventas antiguas siguen correctas.</td></tr>
-    <tr><td>Códigos pendientes</td><td>Los códigos que se escanearon en la caja y no están cargados, ordenados por cuántas veces se intentaron.</td></tr>
+    <tr><td>Categoría</td><td>Marque uno o varios productos (con <kbd>Ctrl</kbd> o <kbd>Mayús</kbd>) y pulse <strong>Categoría</strong>: elija una de la lista, o pulse <strong>Nueva…</strong> si la que busca no está. Ahí también se le cambia el nombre a una categoría o se borra; sus productos no se borran. Arriba, el filtro muestra solo una categoría, o los que no tienen.</td></tr>
+    <tr><td>Proveedores</td><td>Lo más cómodo es la pantalla <strong>Proveedores</strong>, en la barra lateral: ahí se anota cada proveedor con su persona de contacto, teléfono, correo y una descripción (qué trae, qué día pasa), y con <span class="boton">Elegir productos…</span> se marcan todos los productos que trae. También se puede desde aquí: en la ficha del producto, <strong>Elegir…</strong> marca de quién viene (puede ser más de uno); y si marca varios productos de la lista y pulsa <strong>Proveedores</strong>, se les agrega o se les quita el proveedor elegido, sin tocar los otros que ya tenían. Escribir el nombre de un proveedor en el filtro muestra sus productos.</td></tr>
+    <tr><td>Stock mínimo</td><td>En la ficha de cada producto: con cuánto o menos sale en el informe de reposición. Vacío, usa el mínimo general.</td></tr>
+    <tr><td>Reponer (PDF)</td><td>Pide el mínimo general (el de los productos que no tienen el suyo) y arma una hoja, por categorías, con los productos que están en su mínimo o por debajo, cuánto queda de cada uno y sus proveedores, con una columna para anotar el pedido. Al final trae los datos de contacto de esos proveedores y cuántos productos hay que pedirle a cada uno. Se guarda en <strong>Documentos\Punto y Fama</strong> y se abre para imprimir. No incluye lo que se vende por peso.</td></tr>
+    <tr><td>Dar de baja</td><td>El producto deja de venderse, pero <strong>no se borra</strong>: las ventas antiguas siguen correctas. Para volver a venderlo, cree un producto nuevo con su mismo código: el programa avisa que está dado de baja y ofrece activarlo.</td></tr>
   </table>
 
   <div class="aviso nota">

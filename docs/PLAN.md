@@ -420,7 +420,7 @@ protocolo entre cajas en la **12** (fases 29 a 34).
 pagos (nota "Cotización mejoras de octubre a diciembre 2026" en la bóveda). Las 28 y 29 fueron
 arreglos dentro de la marcha blanca y no se cobran.
 
-**Revisado antes de instalar el 2026-12-14** (ver "Revisión antes de la visita", más abajo): la
+**Revisado antes de instalar el 2026-12-14, y con el respaldo real el 2026-12-16; pendrive listo** (ver "Revisión antes de la visita", más abajo): la
 base de la versión instalada se actualiza sin perder nada, las dos cajas por la red, y se
 arreglaron dos cosas.
 
@@ -1214,6 +1214,17 @@ la tienda** (`975013e`), sin el respaldo real (no había pendrive):
 - [x] **Arreglado: `--verificar` no respaldaba antes de abrir la base**, y abrirla la migra. En la
       tienda no era un riesgo (el `.bat` respalda primero), pero ahora respalda como el arranque
 - [x] Pruebas: `test_busqueda_sin_tildes.py` (9)
+- [x] **Con el respaldo real del PC 1** (2026-12-16, `RESPALDOS\PC1-20261024-124314`: 1.035
+      productos, 3.841 ventas, 12 usuarios, versión 8): actualizada a la 10 en 10 ms, **las siete
+      tablas idénticas fila por fila**; ninguna venta antigua muestra redondeo; el cierre del
+      23/10 cuadra en las dos cajas; 43 de los 152 productos con tilde ahora se encuentran sin
+      ella; el `.exe` del pendrive pasa `--verificar` sobre esa copia
+- [x] **Pendrive armado el 2026-12-16** en `E:\Principal\PUNTO-Y-FAMA` (la carpeta se movió ahí):
+      programa nuevo comparado archivo por archivo (173, iguales), `LEEME-PRIMERO.txt` de esta
+      visita, manual nuevo. Los `.bat` no cambiaron desde la visita del 2026-10-24
+- [ ] **Datos de la tienda que hay que corregir allá** (no son errores del programa): 111
+      productos con stocks imposibles (el código de barras escrito en Stock, parece) y 42
+      negativos. El informe de reposición no sirve para ellos hasta contarlos
 
 ---
 

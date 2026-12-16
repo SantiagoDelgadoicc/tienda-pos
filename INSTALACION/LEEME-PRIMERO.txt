@@ -1,74 +1,94 @@
 ===============================================================================
-  PUNTO Y FAMA - VISITA: FASES 27 Y 28
+  PUNTO Y FAMA - VISITA: FASES 29 A 34
 ===============================================================================
 
   Lo que se lleva:
-    - Pedir pan (o lo que se vende por peso) DANDO EL MONTO:
-      "deme $2.000 de marraqueta". Se cobra el monto justo.
-    - La ventana del vuelto, redisenada.
-    - Que la caja 2 no vuelva a quedarse sin conexion como el 21 de
-      octubre: el PC 2 habia perdido su direccion del cable.
-    - Que el programa no se abra dos veces en el mismo PC. Si ya
-      esta abierto, avisa "ya esta abierto" y no abre otro.
+    - Lista de lo que se vende POR PESO a la derecha de la venta, con
+      un buscador solo para esos productos.
+    - CATEGORIAS: Abarrotes, Licoreria y Confiteria (ya vienen creadas).
+    - STOCK MINIMO por producto e INFORME DE REPOSICION en PDF, para
+      imprimir y hacer el pedido.
+    - PROVEEDORES: pantalla nueva con la ficha de cada uno (contacto,
+      telefono, correo) y los productos que trae.
+    - REDONDEO DEL EFECTIVO a la decena, como dice la ley: si el total
+      termina en 1 a 5 baja, en 6 a 9 sube. Con tarjeta, exacto.
+    - Un producto dado de baja ya no deja su codigo "ocupado": al
+      escanearlo dice que esta dado de baja y se puede reactivar.
+    - Buscar por nombre sin tildes: "azucar" encuentra "Azucar".
 
-  OJO: cambia el protocolo entre cajas (version 11). LOS DOS PC SE
-  ACTUALIZAN EN ESTA MISMA VISITA, o la caja 2 no conecta.
+  OJO: cambia el protocolo entre cajas (version 12) y la base de
+  datos (version 10). LOS DOS PC SE ACTUALIZAN EN ESTA MISMA VISITA,
+  o la caja 2 no conecta (lo dice al abrir).
 
-  Los productos y las ventas del PC 1 NO se tocan. Antes de nada se
-  copian a este pendrive y se comprueba la copia.
+  Los productos y las ventas del PC 1 NO se pierden. Antes de nada se
+  copian a este pendrive y se comprueba la copia. La base se pone al
+  dia sola la primera vez que se abre el programa en el PC 1 (se
+  probo con el respaldo del 24/10: todo quedo identico).
 
 
   1. PC 1  (el que tiene los productos)
      Cierra el programa.
      Doble clic en  ACTUALIZAR-ESTE-PC.bat
-     Cuando termine: doble clic en  PROTEGER-RED.bat
-       -> pide permiso de administrador: Si.
-       -> debe decir "PC 1 (principal)" y "192.168.50.1".
+       -> tiene que decir que la copia es IDENTICA y al final
+          "LISTO. PROGRAMA ACTUALIZADO".
      Abre el programa. UNA SOLA VEZ, y espera a que aparezca.
+     Entra como Administrador.
+     COMPROBAR: en Productos estan todos (unos 1.030).
 
   2. PC 2
      Cierra el programa.
      Doble clic en  ACTUALIZAR-ESTE-PC.bat
-     Cuando termine: doble clic en  PROTEGER-RED.bat
-       -> debe decir "PC 2 (secundaria)" y "192.168.50.2",
-          y al final "SI - TODO CORRECTO".
-     Abre el programa.
+     Abre el programa y entra con un empleado.
+     COMPROBAR: no dice "otra version". Conecta con la caja 1.
 
-  3. PRUEBA DE QUE SE ARREGLA SOLA (5 a 10 minutos, en el PC 2):
-     Clic derecho en Inicio -> "Terminal (administrador)", y pega:
-       netsh interface ipv4 set address name="Ethernet" dhcp
-     (Si la tarjeta no se llama "Ethernet", mira el nombre con ipconfig.)
-     Espera 10 minutos, o reinicia el PC 2. Luego:  ipconfig
-       -> tiene que volver a decir 192.168.50.2
-     Y en C:\ProgramData\PuntoYFama\red\vigilar.log tiene que haber
-     una linea "Direccion repuesta".
-
-  4. PRUEBA FINAL: reinicia LOS DOS PC, primero el 2.
-     Los dos programas se abren solos. La caja 2 conecta.
-     Cobra en la caja 2 "$2.000 de pan" en efectivo y mira en el PC 1,
-     en "Ventas por caja", que salga por $2.000.
+  3. PRUEBA FINAL, en el PC 2:
+     a) Venta en EFECTIVO de algo que no termine en 0 (por ejemplo
+        350 g de jamon). Sobre el total sale "REDONDEO" y el total
+        termina en 0. Cambia a Debito: el total vuelve a ser exacto.
+     b) Cobra en efectivo. En el PC 1, "Ventas por caja", Caja 2:
+        sale con el total redondeado.
+     c) En "Por nombre" escribe "azucar" (sin tilde): aparece.
+     d) A la derecha, en "Por peso", escribe "pan": salen los panes.
+     e) Escanea la bolsa de "lays" que estaba dada de baja: avisa que
+        esta dado de baja (ver abajo como reactivarlo).
 
   LISTO.
 
 
 -------------------------------------------------------------------------------
-  LO QUE HAY QUE EXPLICARLE AL DUENO
+  LO QUE HAY QUE EXPLICAR
 -------------------------------------------------------------------------------
 
-  1. PAN POR MONTO. Si piden "dos mil de pan": se agrega el pan,
-     y en la ventana del peso se pulsa Tab para pasar a "En pesos"
-     y se escribe 2000. El programa dice cuantos gramos son: se pesa
-     hasta ahi y Enter. Se cobran los $2.000 justos.
-     Si se escriben los gramos, funciona como siempre.
-  2. EL VUELTO. Al pagar en efectivo se escribe con cuanto paga y se
-     ve el vuelto en la franja verde. Si paga justo, Enter sin
-     escribir nada.
-  3. SI LA CAJA 2 DICE QUE NO HAY CONEXION:
-     - Que el PC 1 este encendido y con el programa abierto.
-     - Si al abrir el programa dice "ya esta abierto", buscarlo
-       en la barra de tareas. Si no esta o no responde, reiniciar.
-     - Si el aviso de la caja 2 dice que "perdio su direccion del
-       cable", se arregla solo en unos minutos. Si no, avisar.
+  1. CATEGORIAS. En Productos se marcan varios (Ctrl o Mayus) y se
+     pulsa "Categoria". Arriba, el filtro muestra una sola.
+  2. STOCK MINIMO. En la ficha de cada producto, "Stock minimo". Si
+     se deja vacio usa el general. "Reponer (PDF)" en Productos
+     pide el minimo general y abre el PDF para imprimir.
+  3. PROVEEDORES. Barra lateral -> Proveedores -> "Nuevo proveedor".
+     "Elegir productos..." marca lo que trae cada uno. Salen en el
+     informe de reposicion, con su telefono.
+  4. REDONDEO. Solo en efectivo. Se ve como "REDONDEO" sobre el
+     total, y el vuelto ya lo usa. El cierre de caja cuadra con eso.
+  5. EL STOCK DE MUCHOS PRODUCTOS ESTA MAL, y el informe depende de
+     el. En el respaldo del 24/10 hay unos 110 productos con stocks
+     imposibles (chorizo 240g: 5.641.559; papas lays: 233.549), que
+     parecen el codigo de barras escrito en "Stock", y 42 en negativo.
+     Esos no van a salir bien en el informe hasta que se cuenten y se
+     corrijan en Productos (boton "Stock").
+
+
+-------------------------------------------------------------------------------
+  ARREGLAR EL "LAYS" Y EL RAID (5 minutos)
+-------------------------------------------------------------------------------
+
+  - Escanea la bolsa de "lays" (7802000021763). Si dice "dado de
+    baja": Productos -> "Nuevo producto" con ese mismo codigo. Pregunta
+    si se quiere activar: SI, con el nombre y precio correctos.
+    Luego da de baja "lays queso cheddar" (codigo 2896527) si era el
+    mismo producto.
+  - Escanea el Raid de 255 g. Si dice "no encontrado", cargalo con su
+    codigo real y da de baja "Raid mata mosca, mosquito y zancudos
+    255g" (codigo 2896533, inventado).
 
 
 -------------------------------------------------------------------------------
@@ -78,13 +98,14 @@
   - Si una ventana dice "SE PARO": lee lo de arriba. La base de
     datos no se toco. Casi siempre es el programa abierto.
   - DIAGNOSTICO.bat dice que tiene cada PC. Sacale una foto.
+  - La caja 2 dice "otra version": falta actualizar uno de los dos.
   - La caja 2 no conecta: en el navegador de los dos PC,
       http://192.168.50.1:8477/api/estado
     y en los dos, ipconfig. Foto de todo.
   - Nadie recuerda el PIN del administrador: en el PC 1, con el
     programa cerrado, RECUPERAR-ADMINISTRADOR.bat. Da un PIN nuevo.
-  - Para quitar la vigilancia de la red, si diera problemas:
-      schtasks /delete /tn "Punto y Fama - Vigilar red" /f
+  - NO vuelvas al programa viejo de C:\TiendaPOS-ANTERIOR: la base
+    ya esta al dia y el viejo no la entiende. Llamame.
   - El detalle de todo esta en INSTRUCCIONES.txt.
   - NO copies ningun archivo tienda.db a mano.
 

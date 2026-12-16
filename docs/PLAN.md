@@ -1045,9 +1045,9 @@ columna derecha: buscar ahí solo entre los productos por peso y verlos en lista
       la ventana del peso. ↑↓ recorren la lista sin soltar el buscador; Escape vuelve al escaneo
 - [x] **Solo usa el espacio que sobra**: la tarjeta no reclama altura. Si el hueco se achica, la
       lista se acorta y se desplaza; si no cabe, se oculta antes que encimarse
-- [x] **El aviso de cada escaneo flota** sobre el final de la lista, sin ocupar lugar: con lugar
-      propio, a mitad de venta le quitaba a la lista todo el hueco. Deja pasar los clics, y se
-      retira al tocar el buscador o escribir en él
+- [x] ~~**El aviso de cada escaneo flota** sobre el final de la lista~~. *Desde el 2026-12-16 el
+      aviso va en la cabecera del carrito y al agregar no hay aviso (ver "Revisión antes de la
+      visita")*
 - [x] Ni el buscador ni la lista le quitan el foco a la pistola
 - [x] La lista se pide con una consulta propia (`productos_por_peso`), no con el catálogo entero:
       en la caja 2 cruza la red. Va en el **protocolo 12**, que todavía no se instala
@@ -1225,6 +1225,12 @@ la tienda** (`975013e`), sin el respaldo real (no había pendrive):
 - [ ] **Datos de la tienda que hay que corregir allá** (no son errores del programa): 111
       productos con stocks imposibles (el código de barras escrito en Stock, parece) y 42
       negativos. El informe de reposición no sirve para ellos hasta contarlos
+- [x] **El aviso, a la cabecera del carrito** (2026-12-16, pedido de Santiago): el aviso verde que
+      salía con cada producto flotaba sobre la lista por peso, la tapaba y quitaba agilidad (el de
+      la venta con vuelto duraba 30 s y parecía pegado). Ahora **al agregar no hay aviso: la línea
+      agregada queda en verde** hasta el siguiente cambio del carrito, con o sin movimiento; la
+      venta registrada, el vuelto y los errores salen en una línea al lado del título "Carrito",
+      donde no tapan ni mueven nada. El de la venta se va al empezar el siguiente producto
 
 ---
 

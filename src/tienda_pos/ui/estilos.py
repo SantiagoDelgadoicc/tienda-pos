@@ -962,7 +962,7 @@ QLabel#mensajeExito {{
     color: {p.exito};
     border: 1px solid transparent;
     border-radius: {RADIO_ANIDADO}px;
-    padding: 14px 18px;
+    padding: 3px 14px;
     font-size: 15px;
     font-weight: 700;
 }}
@@ -971,7 +971,7 @@ QLabel#mensajeError {{
     color: {p.error};
     border: 1px solid transparent;
     border-radius: {RADIO_ANIDADO}px;
-    padding: 14px 18px;
+    padding: 3px 14px;
     font-size: 15px;
     font-weight: 700;
 }}

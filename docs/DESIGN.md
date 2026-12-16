@@ -445,10 +445,13 @@ Una duración nueva se añade a esta tabla con su motivo, igual que un radio.
 
 ### Qué se anima
 
-- **La línea del carrito que cambia** destella en el lavado verde (`exito_suave`): se sostiene
-  el primer 20 % y se apaga. Solo al agregar o sumar; quitar no destella.
-- **El aviso de escaneo** entra con un fundido y se va con otro. Si llega uno nuevo con el
-  anterior a la vista, no vuelve a entrar: parpadea.
+- **La línea del carrito que entra** queda en el lavado verde (`exito_suave`) hasta el siguiente
+  cambio del carrito (desde el 2026-12-16; antes destellaba y se apagaba). Es la única
+  confirmación de que el producto entró, así que no depende de que el movimiento esté encendido.
+  Solo al agregar, sumar o cambiar el peso; quitar no la marca.
+- **El aviso** va en la cabecera del carrito, al lado del título: la venta registrada, el vuelto
+  y los errores. Agregar un producto no avisa. Entra con un fundido y se va con otro; si llega uno
+  nuevo con el anterior a la vista, no vuelve a entrar: parpadea.
 - **La barra lateral** anima su ancho. Viaja dibujada como tira de iconos y los textos
   aparecen al final. Los iconos no se mueven ni en horizontal ni en vertical: los rótulos de
   sección y el nombre del negocio conservan su sitio aunque estén ocultos.

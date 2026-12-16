@@ -55,7 +55,7 @@ from ..services import venta as servicio_venta
 from ..services.preferencias import Preferencias
 from ..services.venta import Carrito
 from ..utils import sonido
-from ..utils.money import formatear_clp, formatear_peso, precio_por_gramos
+from ..utils.money import formatear_clp, formatear_peso
 from ..utils.scanner import DetectorLector
 from . import dialogos, estilos, iconos, movimiento, tablas
 from ..utils.texto import sin_tildes
@@ -74,10 +74,10 @@ _ESPERA_NOMBRE_MS = 180
 _MAX_NOMBRES = 30
 
 #: Cuánto se queda a la vista el aviso de una venta con vuelto: lo que dura contar el vuelto en
-#: la mano. Eran 30 s; desde la fase 31 el aviso flota sobre la lista por peso y la tapaba medio
-#: minuto ("se queda pegado", 2026-12-16): Santiago lo dejó en 5 s, como los demás. Además se
-#: quita en cuanto el cajero escribe o escanea el siguiente producto (`_quitar_aviso_de_vuelto`).
-_MENSAJE_VUELTO_MS = 5_000
+#: la mano. Desde el 2026-12-16 el aviso va en la cabecera del carrito y no tapa nada (antes
+#: flotaba sobre la lista por peso y parecía pegado); igual se quita en cuanto el cajero escribe,
+#: escanea o agrega el siguiente producto (`_quitar_aviso_de_vuelto`).
+_MENSAJE_VUELTO_MS = 30_000
 
 #: Un código de barras al final de lo escrito en la búsqueda por nombre: alguien empezó a
 #: escribir, se arrepintió y pasó el producto por la pistola sin volver al campo del código.
@@ -253,16 +253,10 @@ class VentaView(QWidget):
         # Un único temporizador para el aviso, reutilizado en cada mensaje. Ver `_avisar`.
         self._temporizador_mensaje = QTimer(self)
         self._temporizador_mensaje.setSingleShot(True)
-        #: Línea que destella y cuánto le queda, de 1 a 0. Ver `_DelegadoDestello`.
+        #: La última línea agregada, que queda en verde, y cuánto verde lleva (0 o 1). Ver
+        #: `_DelegadoDestello`.
         self._fila_destello = -1
         self._intensidad_destello = 0.0
-        self._anim_destello = movimiento.animacion(self, movimiento.DESTELLO_MS)
-        # Se sostiene un instante en el verde lleno y después se apaga desacelerando: si
-        # empezara a apagarse de inmediato, en una fila corta casi no se vería.
-        self._anim_destello.setKeyValueAt(0.0, 1.0)
-        self._anim_destello.setKeyValueAt(0.2, 1.0)
-        self._anim_destello.setKeyValueAt(1.0, 0.0)
-        self._anim_destello.valueChanged.connect(self._pintar_destello)
 
         self._construir()
         self.repintar()
@@ -375,9 +369,14 @@ class VentaView(QWidget):
         titulo = QLabel("Carrito")
         titulo.setObjectName("tituloTarjeta")
         cabecera.addWidget(titulo)
-        cabecera.addStretch()
+        cabecera.addSpacing(14)
+        # El aviso, al lado del título (2026-12-16). Ver `_aviso`.
+        cabecera.addWidget(self._aviso(), stretch=1)
+        cabecera.addSpacing(14)
         self.etiqueta_articulos = QLabel("Carrito vacío")
         self.etiqueta_articulos.setObjectName("ficha")
+        # Del ancho de su texto: sin aviso, el espacio libre de la cabecera no es suyo.
+        self.etiqueta_articulos.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Preferred)
         cabecera.addWidget(self.etiqueta_articulos)
         columna.addLayout(cabecera)
         columna.addSpacing(14)
@@ -496,41 +495,18 @@ class VentaView(QWidget):
         self.tarjeta_peso = self._tarjeta_por_peso()
         columna.addWidget(self.tarjeta_peso, stretch=1)
         columna.addStretch(0)
-        # El aviso flota sobre el final de la lista por peso, justo encima del cobro, sin ocupar
-        # lugar en la columna (fase 31): con su propio lugar, a mitad de venta le quitaba a la
-        # lista todo el hueco cada vez que se escaneaba algo. Ver `_ubicar_aviso`.
-        self._aviso()
-        self.mensaje.setParent(panel)
-        # Deja pasar los clics: si tapa el buscador por peso, tocarlo tiene que llegar al buscador.
-        self.mensaje.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self._tarjeta_de_cobro = self._tarjeta_cobro()
         columna.addWidget(self._tarjeta_de_cobro)
-        self._columna_derecha = panel
-        panel.installEventFilter(self)
         return panel
 
-    def _ubicar_aviso(self) -> None:
-        """Pone el aviso a todo el ancho de la columna, pegado sobre la tarjeta de cobro."""
-        ancho = self._columna_derecha.width()
-        if self.mensaje.hasHeightForWidth():
-            alto = self.mensaje.heightForWidth(ancho)
-        else:
-            alto = self.mensaje.sizeHint().height()
-        arriba = self._tarjeta_de_cobro.geometry().top() - 14 - alto
-        self.mensaje.setGeometry(0, max(0, arriba), ancho, alto)
-        self.mensaje.raise_()
-
     def _aviso(self) -> QWidget:
-        """El mensaje que confirma o rechaza cada escaneo.
+        """El mensaje de la venta: la venta registrada y el vuelto, los errores y lo demás.
 
-        Desde la fase 31 flota sobre el final de la lista por peso, sin ocupar lugar en la
-        columna (ver `_panel_totales`). Antes vivía en el hueco de esta columna y no bajo el
-        campo de escaneo, que sería su sitio
-        natural, por una razón práctica: ahí abajo empujaba el carrito hacia abajo al
-        aparecer y lo subía al desvanecerse, de modo que la tabla daba un salto en cada
-        producto. Aquí crece hacia arriba contra un espacio que ya estaba vacío, así que ni
-        el carrito ni el botón de cobrar se mueven nunca. De paso queda al lado del total,
-        que es lo otro que el cajero mira al terminar de pasar un producto.
+        Va en la cabecera del carrito, al lado del título (2026-12-16). Antes flotaba sobre el
+        final de la lista por peso (fase 31) y, al aparecer con cada producto, la tapaba y le
+        quitaba agilidad al cajero. Al agregar un producto ya no hay aviso: la línea agregada
+        queda en verde en el carrito (`_destellar`). En la cabecera crece hacia el lado y no
+        hacia abajo, así que ni el carrito ni el cobro se mueven.
 
         Se usa un mensaje en línea y no un diálogo porque interrumpir el flujo con una
         ventana modal por cada producto escaneado haría el sistema inusable.
@@ -688,15 +664,12 @@ class VentaView(QWidget):
         ]
 
     def _retirar_aviso(self) -> None:
-        """El aviso del último escaneo, fuera: el cajero ya está buscando por peso, y el aviso
-        flota justo sobre el final de la lista (o sobre el buscador, con la letra grande)."""
+        """Retira el aviso de la cabecera del carrito, con su fundido."""
         if self.mensaje.isVisible():
             self._temporizador_mensaje.stop()
             self._fundido_mensaje.ocultar()
 
     def _filtrar_por_peso(self, texto: str = "") -> None:
-        if texto:
-            self._retirar_aviso()
         self.lista_peso.clear()
         visibles = self._visibles_por_peso(texto)
         for producto in visibles:
@@ -1067,13 +1040,7 @@ class VentaView(QWidget):
         self._refrescar()
         self._seleccionar(producto.codigo_barras)
         self._destellar(producto.codigo_barras)
-        if gramos is None:
-            aviso = f"{producto.nombre} · {formatear_clp(producto.precio_clp)}"
-        else:
-            if monto is None:
-                monto = precio_por_gramos(producto.precio_clp, gramos)
-            aviso = f"{producto.nombre} · {formatear_peso(gramos)} · {formatear_clp(monto)}"
-        self._avisar(aviso, exito=True)
+        self._confirmar_linea()
         self.enfocar_escaneo()
 
     def pedir_gramos(
@@ -1113,7 +1080,7 @@ class VentaView(QWidget):
         self._refrescar()
         self._seleccionar(codigo)
         self._destellar(codigo)
-        self._avisar(f"{linea.nombre}: {formatear_peso(gramos)}.", exito=True)
+        self._confirmar_linea()
         self.enfocar_escaneo()
 
     def _codigo_no_encontrado(self, codigo: str) -> None:
@@ -1279,10 +1246,6 @@ class VentaView(QWidget):
             return True
         if objeto is getattr(self, "tarjeta_peso", None) and evento.type() == QEvent.Type.Resize:
             self._ajustar_por_peso()
-        if objeto is getattr(self, "_columna_derecha", None) and evento.type() == QEvent.Type.Resize:
-            # En el siguiente giro, cuando el layout ya movió la tarjeta de cobro.
-            # Atado a la columna: si la pantalla se destruye antes, Qt lo cancela.
-            QTimer.singleShot(0, objeto, self._ubicar_aviso)
         return super().eventFilter(objeto, evento)
 
     def _atajo_de_carrito(self, evento: QKeyEvent) -> bool:
@@ -1362,7 +1325,7 @@ class VentaView(QWidget):
         self._refrescar()
         self._seleccionar(codigo)
         self._destellar(codigo)
-        self._avisar(f"{linea.nombre}: {linea.cantidad} unidades.", exito=True)
+        self._confirmar_linea()
         self.enfocar_escaneo()
 
     def disminuir_cantidad(self, codigo: str | None = None) -> None:
@@ -1589,8 +1552,9 @@ class VentaView(QWidget):
         vuelto = self._vuelto_de(venta, recibido)
         if vuelto:
             self._avisar(
-                f"Venta N° {venta.folio} registrada por {formatear_clp(venta.total_clp)}{medio}."
-                f"\nVuelto: {formatear_clp(vuelto)}",
+                # En una línea: en la cabecera del carrito, dos líneas lo bajarían.
+                f"Venta N° {venta.folio} · {formatear_clp(venta.total_clp)}{medio}"
+                f"   ·   Vuelto: {formatear_clp(vuelto)}",
                 exito=True,
                 duracion_ms=_MENSAJE_VUELTO_MS,
                 de_vuelto=True,
@@ -1668,9 +1632,8 @@ class VentaView(QWidget):
 
     def _refrescar(self) -> None:
         """Vuelve a dibujar la tabla y los totales a partir del carrito."""
-        # Un destello en curso apunta a un número de fila, que tras redibujar puede ser de
-        # otro producto. Se corta; quien acaba de agregar algo lo vuelve a encender.
-        self._anim_destello.stop()
+        # La línea en verde apunta a un número de fila, que tras redibujar puede ser de otro
+        # producto. Se apaga; quien acaba de agregar algo la vuelve a encender.
         self._intensidad_destello = 0.0
         self._fila_destello = -1
         self.tabla.setRowCount(len(self._carrito.lineas))
@@ -1902,19 +1865,17 @@ class VentaView(QWidget):
                 return
 
     def _destellar(self, codigo_barras: str) -> None:
-        """Hace destellar la línea de ese producto. Solo al agregar o sumar unidades: quitar
-        no destella, porque el verde dice «entró» y ahí no entró nada."""
-        if not movimiento.activo():
-            return
+        """Deja en verde la línea de ese producto hasta el siguiente cambio del carrito.
+
+        Desde el 2026-12-16 es la única confirmación de que el producto entró: el aviso que
+        salía con cada producto tapaba la lista por peso. Por eso no depende de que el
+        movimiento esté encendido. Solo al agregar, sumar unidades o cambiar el peso: quitar
+        no la marca, porque el verde dice «entró» y ahí no entró nada."""
         self._pintar_destello(0.0)
         for fila in range(self.tabla.rowCount()):
             item = self.tabla.item(fila, COL_CODIGO)
             if item is not None and item.text() == codigo_barras:
                 self._fila_destello = fila
-                self._anim_destello.stop()
-                self._anim_destello.start()
-                # La animación da su primer valor en el siguiente fotograma; el verde tiene
-                # que estar ya en el repintado que sigue al escaneo, no 16 ms después.
                 self._pintar_destello(1.0)
                 return
 
@@ -1937,6 +1898,13 @@ class VentaView(QWidget):
             rect.setRight(self.tabla.viewport().width())
             self.tabla.viewport().update(rect)
 
+    def _confirmar_linea(self) -> None:
+        """El producto entró: suena y se retira el aviso anterior (la venta pasada, un error).
+        Lo que entró se ve en verde en su línea (`_destellar`)."""
+        sonido.exito()
+        self._aviso_de_vuelto = False
+        self._retirar_aviso()
+
     def _quitar_aviso_de_vuelto(self, *_args) -> None:
         """El vuelto ya se contó: el cajero empezó con el siguiente cliente."""
         if getattr(self, "_aviso_de_vuelto", False):
@@ -1946,7 +1914,7 @@ class VentaView(QWidget):
     def _avisar(
         self, texto: str, exito: bool, duracion_ms: int = _MENSAJE_MS, de_vuelto: bool = False
     ) -> None:
-        """Muestra un mensaje breve en la columna de totales. Ver `_aviso`."""
+        """Muestra un mensaje breve en la cabecera del carrito. Ver `_aviso`."""
         self._aviso_de_vuelto = de_vuelto
         sonido.exito() if exito else sonido.error()
         self.mensaje.setText(texto)
@@ -1954,7 +1922,6 @@ class VentaView(QWidget):
         # Qt no reevalúa la hoja de estilos al cambiar el objectName; hay que forzarlo.
         self.mensaje.style().unpolish(self.mensaje)
         self.mensaje.style().polish(self.mensaje)
-        self._ubicar_aviso()
         self._fundido_mensaje.mostrar()
         # La cuenta atrás se reinicia, no se acumula. Antes cada aviso programaba un
         # temporizador nuevo sin cancelar el anterior, así que escanear un producto a los

@@ -93,10 +93,13 @@ class TestBarraLateral:
         assert plegadas == alturas
 
 
-class TestAvisoDeEscaneo:
+class TestAviso:
+    """El aviso de la cabecera del carrito. Desde el 2026-12-16 agregar un producto no avisa
+    (la línea queda en verde), así que se provoca directamente."""
+
     def test_entra_con_fundido_y_queda_nitido(self, ventana, con_movimiento) -> None:
         vista = ventana.vista_venta
-        vista.agregar_por_codigo(COLA)
+        vista._avisar("Venta N° 1 registrada", exito=True)
 
         efecto = vista.mensaje.graphicsEffect()
         assert vista.mensaje.isVisible()
@@ -109,7 +112,7 @@ class TestAvisoDeEscaneo:
 
     def test_se_va_con_fundido_al_vencer_el_tiempo(self, ventana, con_movimiento) -> None:
         vista = ventana.vista_venta
-        vista.agregar_por_codigo(COLA)
+        vista._avisar("Venta N° 1 registrada", exito=True)
         esperar(movimiento.ENTRADA_MS + _HOLGURA_MS)
 
         vista._temporizador_mensaje.timeout.emit()
@@ -119,12 +122,12 @@ class TestAvisoDeEscaneo:
 
     def test_un_aviso_durante_la_salida_la_cancela(self, ventana, con_movimiento) -> None:
         vista = ventana.vista_venta
-        vista.agregar_por_codigo(COLA)
+        vista._avisar("Venta N° 1 registrada", exito=True)
         esperar(movimiento.ENTRADA_MS + _HOLGURA_MS)
 
         vista._temporizador_mensaje.timeout.emit()
         esperar(movimiento.SALIDA_MS // 3)
-        vista.agregar_por_codigo(LECHE)
+        vista._avisar("Leche Entera 1 L", exito=True)
 
         esperar(movimiento.SALIDA_MS + _HOLGURA_MS)
         assert vista.mensaje.isVisible()
@@ -135,10 +138,10 @@ class TestAvisoDeEscaneo:
         self, ventana, con_movimiento
     ) -> None:
         vista = ventana.vista_venta
-        vista.agregar_por_codigo(COLA)
+        vista._avisar("Venta N° 1 registrada", exito=True)
         esperar(movimiento.ENTRADA_MS + _HOLGURA_MS)
 
-        vista.agregar_por_codigo(COLA)
+        vista._avisar("Venta N° 1 registrada", exito=True)
         esperar(movimiento.PULSO_MS // 2)
         assert vista.mensaje.graphicsEffect().opacity() < 1.0
 
@@ -146,16 +149,18 @@ class TestAvisoDeEscaneo:
         assert vista.mensaje.graphicsEffect().opacity() == 1.0
 
 
-class TestDestelloDeLinea:
-    def test_la_linea_agregada_destella_y_se_apaga(self, ventana, con_movimiento) -> None:
+class TestLineaAgregada:
+    """La línea agregada queda en verde: desde el 2026-12-16 es la confirmación de que entró."""
+
+    def test_la_linea_agregada_queda_en_verde(self, ventana, con_movimiento) -> None:
         vista = ventana.vista_venta
         vista.agregar_por_codigo(COLA)
-
         assert vista.intensidad_destello(0) == pytest.approx(1.0)
         esperar(movimiento.DESTELLO_MS + _HOLGURA_MS)
-        assert vista.intensidad_destello(0) == 0.0
+        assert vista.intensidad_destello(0) == pytest.approx(1.0)
+        assert not vista.mensaje.isVisible()
 
-    def test_solo_destella_la_linea_que_cambio(self, ventana, con_movimiento) -> None:
+    def test_solo_la_ultima_linea_queda_en_verde(self, ventana, con_movimiento) -> None:
         vista = ventana.vista_venta
         vista.agregar_por_codigo(COLA)
         vista.agregar_por_codigo(LECHE)
@@ -163,7 +168,7 @@ class TestDestelloDeLinea:
         assert vista.intensidad_destello(0) == 0.0
         assert vista.intensidad_destello(1) > 0.0
 
-    def test_quitar_una_unidad_no_destella(self, ventana, con_movimiento) -> None:
+    def test_quitar_una_unidad_no_la_marca(self, ventana, con_movimiento) -> None:
         # El verde dice «entró», y al quitar no entró nada.
         vista = ventana.vista_venta
         vista.agregar_por_codigo(COLA)
@@ -172,10 +177,11 @@ class TestDestelloDeLinea:
 
         assert vista.intensidad_destello(0) == 0.0
 
-    def test_sin_animaciones_no_hay_destello(self, ventana) -> None:
+    def test_sin_animaciones_tambien_queda_en_verde(self, ventana) -> None:
         vista = ventana.vista_venta
         vista.agregar_por_codigo(COLA)
-        assert vista.intensidad_destello(0) == 0.0
+        assert vista.intensidad_destello(0) == pytest.approx(1.0)
+
 
 
 class TestPreferencia:

@@ -172,14 +172,21 @@ class TestTotalDeLaVenta:
 
 
 class TestAvisoEnLinea:
-    """El mensaje que confirma cada escaneo."""
+    """El aviso de la cabecera del carrito."""
+
+    def test_agregar_no_avisa_y_la_linea_queda_en_verde(self, ventana) -> None:
+        # 2026-12-16: el aviso de cada producto tapaba la lista por peso y quitaba agilidad.
+        vista = ventana.vista_venta
+        vista.agregar_por_codigo(COLA)
+        assert not vista.mensaje.isVisible()
+        assert vista.intensidad_destello(0) == 1.0
 
     def test_un_aviso_nuevo_reinicia_la_cuenta_atras(self, ventana) -> None:
         # Antes se programaba un temporizador por aviso sin cancelar el anterior, así que el
         # del primer producto escondía el mensaje del segundo a los pocos milisegundos.
         vista = ventana.vista_venta
-        vista.agregar_por_codigo(COLA)
-        vista.agregar_por_codigo(LECHE)
+        vista._avisar("primero", exito=True)
+        vista._avisar("segundo", exito=True)
 
         assert vista.mensaje.isVisible()
         restante = vista._temporizador_mensaje.remainingTime()

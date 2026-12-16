@@ -307,18 +307,23 @@ class TestCobroEnEfectivo:
         assert len(repo_ventas.del_dia(conexion)) == 1
 
     def test_el_aviso_del_vuelto_se_va_al_seguir_vendiendo(self, vista, pagos) -> None:
-        """Flotaba 30 s sobre la lista por peso y parecía pegado (2026-12-16): ahora dura 5 s y
-        se va en cuanto se escribe o escanea el siguiente producto."""
-        assert venta_view._MENSAJE_VUELTO_MS == 5_000
+        """El aviso de la venta va en la cabecera del carrito (2026-12-16) y se va en cuanto
+        se escribe, escanea o agrega el siguiente producto."""
         pagos[0].append((True, 5000))
         vista.agregar_por_codigo(COLA)
         vista.cobrar()
         assert vista.mensaje.isVisible() and "Vuelto" in vista.mensaje.text()
-        assert vista._temporizador_mensaje.interval() == 5_000
+        assert vista._temporizador_mensaje.interval() == venta_view._MENSAJE_VUELTO_MS
         vista.campo_codigo.textEdited.emit("7")
         assert not vista.mensaje.isVisible() or vista._fundido_mensaje.saliendo
-        # Un aviso normal no se quita al teclear: es el resultado del escaneo de recién.
+        # Agregar el siguiente producto también lo retira (desde la lista por peso, por ejemplo).
+        pagos[0].append((True, 5000))
+        vista.cobrar() if vista.carrito.lineas else None
+        vista._avisar("Venta N° 9 registrada\nVuelto: $1", exito=True, de_vuelto=True)
         vista.agregar_por_codigo(COLA)
+        assert not vista.mensaje.isVisible() or vista._fundido_mensaje.saliendo
+        # Un error no se quita al teclear: es lo que el cajero tiene que leer.
+        vista._avisar("Código no válido", exito=False)
         vista.campo_nombre.textEdited.emit("p")
         assert vista.mensaje.isVisible() and not vista._fundido_mensaje.saliendo
 

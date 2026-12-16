@@ -195,13 +195,11 @@ class TestPantalla:
 
         assert vista.lista_peso.focusPolicy() == Qt.FocusPolicy.NoFocus
 
-    def test_buscar_por_peso_retira_el_aviso_del_escaneo(self, vista) -> None:
-        from tienda_pos.db.seed import codigo_demo
-
-        vista.agregar_por_codigo(codigo_demo(0))
-        assert vista.mensaje.isVisible()
-        vista.campo_peso.setText("pan")
-        assert vista.mensaje.isHidden() or vista.mensaje.graphicsEffect() is not None
+    def test_el_aviso_no_tapa_la_lista_por_peso(self, vista) -> None:
+        # Desde el 2026-12-16 el aviso va en la cabecera del carrito, no en esta columna.
+        vista._avisar("Venta N° 1 registrada", exito=True)
+        assert not vista.tarjeta_peso.isAncestorOf(vista.mensaje)
+        assert vista.mensaje.parentWidget() is vista.etiqueta_articulos.parentWidget()
 
     def test_nunca_aplasta_la_tarjeta_de_cobro(self, vista) -> None:
         # Muchos productos en el carrito y el aviso a la vista: la tarjeta de cobro conserva
